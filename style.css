@@ -56,7 +56,7 @@ button { color: inherit; }
 }
 
 .brand b { color: var(--gold); }
-.brand-mark { color: var(--gold); font-size: 24px; }
+.brand-mark { display: block; width: 24px; height: 24px; flex: 0 0 24px; object-fit: contain; }
 .save-indicator { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #84d6aa; box-shadow: 0 0 12px #84d6aa66; }
 
