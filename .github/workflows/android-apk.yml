@@ -37,7 +37,7 @@ jobs:
           packages: platform-tools
 
       - name: Install Android API 37
-        run: sdkmanager "platforms;android-37"
+        run: sdkmanager --channel=3 "platforms;android-37"
 
       - name: Build debug APK
         run: |
