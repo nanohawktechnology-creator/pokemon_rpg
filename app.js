@@ -1,9 +1,9 @@
 const STORAGE_KEY = "pokemon-rpg-profiles";
 const LANGUAGE_KEY = "pokemon-rpg-language";
 const STARTERS = [
-  { name: "Bulbasaur", type: "Grass / Poison", icon: "🌱" },
-  { name: "Charmander", type: "Fire", icon: "🔥" },
-  { name: "Squirtle", type: "Water", icon: "💧" }
+  { name: "Bulbasaur", type: "Grass / Poison", icon: "🌱", id: 1 },
+  { name: "Charmander", type: "Fire", icon: "🔥", id: 4 },
+  { name: "Squirtle", type: "Water", icon: "💧", id: 7 }
 ];
 const LANGUAGES = ["English", "Spanish", "French", "Japanese", "Chinese", "Portuguese", "German"];
 const LOCATIONS = [
@@ -296,7 +296,7 @@ function renderNewGame() {
           <div class="starter-grid" role="group" aria-label="Starter Pokemon">
             ${STARTERS.map((starter) => `
               <button type="button" class="starter-card" data-starter="${starter.name}" aria-pressed="false">
-                <span class="starter-emoji" aria-hidden="true">${starter.icon}</span>
+                <img class="starter-pokemon-art" src="pokedex-data/images/generation-1/${String(starter.id).padStart(4, "0")}-${starter.name.toLowerCase()}.png" alt="${starter.name}">
                 <strong>${starter.name}</strong><span class="starter-type">${starter.type}</span>
               </button>`).join("")}
           </div>

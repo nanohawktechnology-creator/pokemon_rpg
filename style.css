@@ -211,7 +211,7 @@ h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
 }
 .starter-card:hover { border-color: #8096b8; transform: translateY(-2px); }
 .starter-card.selected { border-color: #f3cb78; background: #293149; box-shadow: 0 0 0 2px #f3cb7830; }
-.starter-emoji { font-size: 34px; }
+.starter-pokemon-art { width: 82px; height: 82px; object-fit: contain; filter: drop-shadow(0 4px 3px #0005); }
 .starter-card strong { font: 600 14px "Space Grotesk", sans-serif; }
 .starter-type { color: var(--muted); font-size: 11px; }
 .primary-button { width: 100%; margin-top: 24px; background: var(--gold); color: #20283a; font-weight: 800; }
