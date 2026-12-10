@@ -3,7 +3,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const webDirectory = path.join(root, "www");
-const webFiles = ["index.html", "app.js", "style.css", "pokeball.svg", "pokedex-data"];
+const webFiles = ["index.html", "app.js", "style.css", "pokeball.svg", "icons", "pokedex-data"];
 
 fs.mkdirSync(webDirectory, { recursive: true });
 

@@ -77,6 +77,7 @@ const MAX_POKEMON_ID = 1025;
 const POKEDEX_PAGE_SIZE = 30;
 const SHINY_RATE = 4096;
 const NO_ENCOUNTER_CHANCE = 0.25;
+const LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL = 800;
 const TRAINER_COIN_REWARD = 250;
 const GYM_COIN_REWARD = 500;
 const SHOP_ITEMS = [
@@ -211,6 +212,9 @@ function getProfiles() {
         ...profile,
         caught,
         seenPokemon,
+        level: Number.isInteger(profile.level)
+          ? Math.max(1, Math.min(9999, profile.level))
+          : derivePlayerLevel(profile),
         coins: Number.isInteger(profile.coins) ? Math.max(0, profile.coins) : 1000,
         inventory,
         team,
@@ -318,7 +322,7 @@ function renderProfiles(mode = "load") {
           const created = new Date(profile.createdAt);
           const date = Number.isNaN(created.getTime()) ? "" : created.toLocaleDateString();
           return `<div class="profile-row">
-            <div class="profile-info"><strong>${escapeHTML(profile.name)}</strong><span>${starter.icon} ${starter.name}${date ? ` · Started ${date}` : ""}</span></div>
+            <div class="profile-info"><strong>${escapeHTML(profile.name)}</strong><span>Level ${getPlayerLevel(profile)} · ${starter.icon} ${starter.name}${date ? ` · Started ${date}` : ""}</span></div>
             <div class="profile-actions">
               ${mode === "load" ? `<button class="secondary-button" data-action="open-profile" data-id="${escapeHTML(profile.id)}">Continue</button>` : ""}
               <button class="danger-button" data-action="delete-profile" data-id="${escapeHTML(profile.id)}">Delete</button>
@@ -400,6 +404,23 @@ function uniquePokemonCount(profile) {
     ? profile.seenPokemon
     : profile.caught.map((pokemon) => pokemon.name);
   return new Set(seen.map((name) => name.toLowerCase())).size;
+}
+
+function derivePlayerLevel(profile) {
+  const badgeCount = Object.values(profile.gymBadges || {}).reduce((total, badges) =>
+    total + (Array.isArray(badges) ? badges.length : 0), 0);
+  const caughtCount = Array.isArray(profile.caught) ? profile.caught.length : 0;
+  const battlesWon = Number.isInteger(profile.battlesWon) ? Math.max(0, profile.battlesWon) : 0;
+  const generation = Number.isInteger(profile.unlockedGeneration) ? profile.unlockedGeneration : 1;
+  return Math.max(1, Math.min(9999,
+    1 + ((generation - 1) * 100) + (badgeCount * 50) + (caughtCount * 5) + (battlesWon * 25)
+  ));
+}
+
+function getPlayerLevel(profile) {
+  return Number.isInteger(profile?.level)
+    ? Math.max(1, Math.min(9999, profile.level))
+    : derivePlayerLevel(profile);
 }
 
 function generationCollectionGoal(generation) {
@@ -555,7 +576,8 @@ function performTrainerAttack(profile) {
     battle.message = `Your ${battle.player.name} defeated ${battle.opponent.name}!`;
     updateActiveProfile({
       battlesWon: (profile.battlesWon || 0) + 1,
-      coins: profile.coins + TRAINER_COIN_REWARD
+      coins: profile.coins + TRAINER_COIN_REWARD,
+      level: getPlayerLevel(profile) + 25
     });
     renderGameHub("battles");
     showNotice(`Trainer battle won! You earned ${TRAINER_COIN_REWARD} coins.`, true);
@@ -581,9 +603,10 @@ function encounterArtwork(encounter) {
 }
 
 function renderWildEncounterCard(encounter) {
+  const specialLabel = encounter.mythical ? " · Mythical" : encounter.legendary ? " · Legendary" : "";
   return `<div class="wild-encounter">
     <img class="encounter-pokemon-art${encounter.shiny ? " shiny" : ""}" src="${encounterArtwork(encounter)}" alt="${encounter.shiny ? "Shiny " : ""}${escapeHTML(encounter.name)}" loading="lazy">
-    <div class="wild-encounter-info"><strong>${encounter.shiny ? "✨ " : ""}Pokemon ${escapeHTML(encounter.name)} found!</strong><span>◉ Level ${encounter.level}${encounter.legendary ? " · Legendary" : ""}${encounter.shiny ? " · Shiny" : ""}</span>
+    <div class="wild-encounter-info"><strong>${encounter.shiny ? "✨ " : ""}Pokemon ${escapeHTML(encounter.name)} found!</strong><span>◉ Level ${encounter.level}${specialLabel}${encounter.shiny ? " · Shiny" : ""}</span>
       <div class="pokemon-type-list">${encounter.types.map((type) => `<span class="type-badge type-${type}">${escapeHTML(type.toUpperCase())}</span>`).join("")}</div>
       ${encounter.message ? `<p class="helper-text">${escapeHTML(encounter.message)}</p>` : ""}
     </div>
@@ -616,7 +639,7 @@ function renderWildBattle(profile, encounter, battle) {
     <div class="battle-combatants">
       <article class="battle-combatant opponent">
         <img class="battle-pokemon-art${encounter.shiny ? " shiny" : ""}" src="${encounterArtwork(encounter)}" alt="${encounter.shiny ? "Shiny " : ""}${escapeHTML(encounter.name)}">
-        <div><span>Wild ${encounter.legendary ? "Legendary " : ""}Pokemon · Lv. ${encounter.level}</span><strong>${escapeHTML(encounter.name)}</strong></div>
+        <div><span>Wild ${encounter.mythical ? "Mythical " : encounter.legendary ? "Legendary " : ""}Pokemon · Lv. ${encounter.level}</span><strong>${escapeHTML(encounter.name)}</strong></div>
         <div class="battle-health"><span><b>HP ${battle.opponent.hp}/${battle.opponent.maxHp}</b></span><div><i style="width:${opponentPercent}%"></i></div></div>
       </article>
       <article class="battle-combatant player">
@@ -676,7 +699,7 @@ function renderHubContent(profile) {
         <div class="map-detail-intro"><div class="map-preview map-preview-${LOCATIONS.indexOf(location) + 1}" role="img" aria-label="${escapeHTML(location.name)} preview">${location.icon}</div><p>${location.description}</p></div>
         <p class="map-type-heading">Featured Pokemon types on this map:</p>
         <div class="map-type-list">${location.types.map((type) => `<span class="type-badge type-${type}">${escapeHTML(type.toUpperCase())}</span>`).join("")}</div>
-        <p class="encounter-pool-note">Generation ${profile.unlockedGeneration} base-stage Pokemon can appear here. Wild Pokemon are level 8–15; Legendary Pokemon are level 70–100. Shiny odds: 1 in ${SHINY_RATE.toLocaleString()}.</p>
+        <p class="encounter-pool-note">Generation ${profile.unlockedGeneration} base-stage Pokemon can appear here. Wild Pokemon are level 8–15; Legendary and Mythical Pokemon are level 70–100 and require player level ${LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL}. Shiny odds: 1 in ${SHINY_RATE.toLocaleString()}.</p>
         ${encounter && battle ? renderWildBattle(profile, encounter, battle) : ""}
         ${noPokemonFound && !encounter ? '<p class="empty-encounter-result" aria-live="polite">No Pokemon found.</p>' : ""}
         ${encounter && !battle ? renderWildEncounterCard(encounter) : ""}
@@ -712,6 +735,7 @@ function renderHubContent(profile) {
     <section class="dashboard-guide">
       <p>Ready to continue your journey?</p>
       <button class="primary-button" data-action="navigate-view" data-view="maps">Explore your region</button>
+      <span class="stat-chip">Level ${getPlayerLevel(profile)}</span>
       <span class="stat-chip">🪙 ${profile.coins} coins</span>
     </section>
     <section class="dashboard-generations" aria-labelledby="generation-list-title">
@@ -772,6 +796,7 @@ function completeEvolution(caughtIndex, option) {
     seenPokemon,
     inventory,
     team,
+    level: getPlayerLevel(profile) + 10,
     ...(unlockedGeneration ? { unlockedGeneration } : {})
   });
   pendingEvolution = null;
@@ -877,7 +902,7 @@ function renderPokemonPanel(profile) {
       const caughtIndex = profile.caught.indexOf(member);
       const showEvolutionChoices = pendingEvolution?.caughtIndex === caughtIndex;
       return `<div class="pokemon-item"><article class="pokemon-row">
-        <span class="pokemon-ball" aria-hidden="true">◉</span>
+        <img class="pokemon-ball" src="icons/pokeball-classic-64.png" alt="" aria-hidden="true">
         <div class="profile-info"><strong>${member.shiny ? "✨ " : ""}${escapeHTML(member.name)}</strong><span>Level ${member.level} · HP ${member.hp}/${member.maxHp}${member.shiny ? " · Shiny" : ""}${onTeam ? " · On your team" : ""}</span></div>
         <div class="pokemon-row-actions">
           ${activePokemonTab === "owned" ? `<button class="secondary-button" data-action="${onTeam ? "team-remove" : "team-add"}" data-species="${escapeHTML(member.name)}"${((onTeam && team.length <= 1) || (!onTeam && team.length >= 6)) ? " disabled" : ""}>${onTeam ? "Remove from team" : "Add to team"}</button>` : ""}
@@ -1063,6 +1088,8 @@ async function startWildEncounter() {
       const [candidate] = candidates.splice(candidateIndex, 1);
       const details = await loadPokemonSpeciesDetails(candidate.id);
       if (requestId !== encounterRequestId || activeProfileId !== profile.id) return;
+      const legendaryOrMythical = details.is_legendary || details.is_mythical;
+      if (legendaryOrMythical && getPlayerLevel(profile) < LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL) continue;
       const previousStageId = details.evolves_from_species
         ? speciesIdFromURL(details.evolves_from_species.url)
         : null;
@@ -1076,8 +1103,10 @@ async function startWildEncounter() {
     if (!pokemon || !pokemonSpecies) {
       throw new Error(`No base-stage Pokemon found for generation ${generation}`);
     }
-    const legendary = pokemonSpecies.is_legendary || pokemonSpecies.is_mythical;
-    const level = legendary
+    const legendary = Boolean(pokemonSpecies.is_legendary);
+    const mythical = Boolean(pokemonSpecies.is_mythical);
+    const legendaryOrMythical = legendary || mythical;
+    const level = legendaryOrMythical
       ? 70 + Math.floor(Math.random() * 31)
       : 8 + Math.floor(Math.random() * 8);
     wildEncounter = {
@@ -1089,6 +1118,8 @@ async function startWildEncounter() {
       generation,
       level,
       legendary,
+      mythical,
+      legendaryOrMythical,
       baseStage: true,
       shiny: Math.random() < 1 / SHINY_RATE,
       message: ""
@@ -1412,7 +1443,8 @@ screen.addEventListener("click", (event) => {
       );
       updateActiveProfile({
         caught,
-        inventory: { ...profile.inventory, "rare-candy": profile.inventory["rare-candy"] - 1 }
+        inventory: { ...profile.inventory, "rare-candy": profile.inventory["rare-candy"] - 1 },
+        level: getPlayerLevel(profile) + 1
       });
       pendingEvolution = null;
       renderGameHub("pokemon", activePokemonTab);
@@ -1483,6 +1515,14 @@ screen.addEventListener("click", (event) => {
     case "catch-pokemon": {
       const profile = getActiveProfile();
       if (!profile || wildEncounter?.profileId !== profile.id || wildBattle?.status !== "won") break;
+      if (wildEncounter.legendaryOrMythical &&
+        getPlayerLevel(profile) < LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL) {
+        wildEncounter = null;
+        wildBattle = null;
+        renderGameHub("maps");
+        showNotice(`Reach player level ${LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL} to catch Legendary and Mythical Pokemon.`);
+        break;
+      }
       if (wildEncounter.generation !== profile.unlockedGeneration || !wildEncounter.baseStage) {
         wildEncounter = null;
         wildBattle = null;
@@ -1496,7 +1536,7 @@ screen.addEventListener("click", (event) => {
         break;
       }
       const inventory = { ...profile.inventory, [ball.id]: profile.inventory[ball.id] - 1 };
-      if (Math.random() >= (wildEncounter.legendary && ball.id !== "master-ball" ? ball.catchRate * 0.5 : ball.catchRate)) {
+      if (Math.random() >= (wildEncounter.legendaryOrMythical && ball.id !== "master-ball" ? ball.catchRate * 0.5 : ball.catchRate)) {
         updateActiveProfile({ inventory });
         const message = `${wildEncounter.name} broke free! Try again or leave it.`;
         wildEncounter = { ...wildEncounter, message };
@@ -1521,6 +1561,7 @@ screen.addEventListener("click", (event) => {
         seenPokemon,
         inventory,
         team: addedToTeam ? [...profile.team, caughtPokemon.name] : profile.team,
+        level: getPlayerLevel(profile) + 5,
         ...(unlockedGeneration ? { unlockedGeneration } : {})
       });
       wildEncounter = null;
@@ -1568,6 +1609,7 @@ screen.addEventListener("click", (event) => {
       updateActiveProfile({
         gymBadges,
         coins: profile.coins + GYM_COIN_REWARD,
+        level: getPlayerLevel(profile) + 50,
         ...(unlockedGeneration ? { unlockedGeneration } : {})
       });
       renderGameHub("gyms");
@@ -1685,6 +1727,7 @@ screen.addEventListener("submit", (event) => {
   const profile = {
     id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`,
     name,
+    level: 1,
     starter: selectedStarter,
     createdAt: new Date().toISOString(),
     caught: [{ name: selectedStarter, level: 5, hp: 20, maxHp: 20 }],
