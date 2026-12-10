@@ -19,3 +19,14 @@ Pokemon RPG is a small browser-based game prototype. Open `index.html` in a brow
 - View the sync status. Cloud sync is not configured, so profiles remain on the device where they were created.
 
 The interface is currently available in English; choosing another language saves the preference but does not translate the game yet. Online rankings and cloud sync are not implemented.
+
+## Android APK
+
+The Android app is packaged with Capacitor. Install Node.js 24 or newer, a JDK supported by Android Gradle Plugin, and Android SDK Platform 36 with Build Tools 37.0.0. Then run:
+
+```sh
+npm install
+npm run android:apk
+```
+
+The debug APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`. The build script copies the current game and Pokedex assets into the Capacitor web directory before compiling.

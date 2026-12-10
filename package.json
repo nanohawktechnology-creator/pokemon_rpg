@@ -1,0 +1,38 @@
+{
+  "name": "pokemon-rpg",
+  "version": "1.0.0",
+  "description": "A browser-based Pokemon RPG with an Android APK build.",
+  "main": "app.js",
+  "scripts": {
+    "build:web": "node scripts/build-web.js",
+    "android:sync": "npm run build:web && cap sync android",
+    "android:apk": "npm run android:sync && node scripts/build-apk.js",
+    "android:open": "npm run android:sync && cap open android"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/shantanupaulx/Pokemon-RPG.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/shantanupaulx/Pokemon-RPG/issues"
+  },
+  "homepage": "https://github.com/shantanupaulx/Pokemon-RPG#readme",
+  "private": true,
+  "dependencies": {
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/core": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1"
+  },
+  "overrides": {
+    "tar": "^8.1.7"
+  }
+}
