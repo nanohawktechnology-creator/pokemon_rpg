@@ -7,23 +7,12 @@ const STARTERS = [
 ];
 const LANGUAGES = ["English", "Spanish", "French", "Japanese", "Chinese", "Portuguese", "German"];
 const LOCATIONS = [
-  { name: "Forests & Jungles", icon: "🌳", description: "Wind through dense forests like Viridian Forest or Eterna Forest, where Bug-, Grass-, and Poison-type Pokemon hide in tall grass.", types: ["bug", "grass", "poison"] },
-  { name: "Caves & Tunnels", icon: "🪨", description: "Explore Mt. Moon, Rock Tunnel, and other underground routes with Rock-, Ground-, and Zubat-line Pokemon.", types: ["rock", "ground", "poison", "flying"] },
-  { name: "Volcanoes & Fiery Areas", icon: "🌋", description: "Visit volcanic places like Mt. Ember and Stark Mountain, home to Fire-, Rock-, and Ground-type Pokemon.", types: ["fire", "rock", "ground"] },
-  { name: "Ice Caves & Snowfields", icon: "❄️", description: "Search frozen places like Seafoam Islands and Frost Cavern for Ice- and Water-type Pokemon.", types: ["ice", "water"] },
-  { name: "Mountains & Canyons", icon: "⛰️", description: "Climb rocky highlands like Mt. Coronet, where rare Dragon-type Pokemon may be found.", types: ["rock", "ground", "dragon", "flying"] },
-  { name: "Water Bodies & Underwater", icon: "🌊", description: "Explore oceans, lakes, rivers, and underwater routes for Water-type Pokemon.", types: ["water"] },
-  { name: "Deserts & Wastelands", icon: "🏜️", description: "Cross arid routes like Hoenn's Route 111 to find Ground-, Rock-, and Steel-type Pokemon.", types: ["ground", "rock", "steel"] },
-  { name: "Swamps & Marshes", icon: "🐸", description: "Wade through wetlands like the Great Marsh, where Water-, Poison-, and Grass-type Pokemon gather.", types: ["water", "poison", "grass", "ground"] },
-  { name: "Meadows, Plains & Beaches", icon: "🌼", description: "Roam open grasslands, flower fields, and sandy shores with Pokemon suited to each habitat.", types: ["normal", "bug", "grass", "fairy", "flying"] },
-  { name: "Mansions & Abandoned Buildings", icon: "🏚️", description: "Explore places like the Pokemon Mansion and Old Chateau for Ghost-, Poison-, and Psychic-type Pokemon.", types: ["ghost", "poison", "psychic"] },
-  { name: "Towers & Burial Grounds", icon: "🗼", description: "Climb memorial sites like Pokemon Tower and Lost Tower, known for Ghost- and Psychic-type Pokemon.", types: ["ghost", "psychic", "dark"] },
-  { name: "Ruins & Temples", icon: "🏛️", description: "Uncover ancient sites like the Ruins of Alph, where mysterious and rare Pokemon await.", types: ["psychic", "rock", "steel", "ghost"] },
-  { name: "Power Plants & Factories", icon: "⚡", description: "Search industrial sites like the Kanto Power Plant and Fuego Ironworks for Electric- and Steel-type Pokemon.", types: ["electric", "steel", "poison"] },
-  { name: "Villainous Team Bases", icon: "🕵️", description: "Navigate secret hideouts and labs filled with locked doors, puzzles, and trainer battles.", types: ["poison", "dark", "fighting"] },
-  { name: "Victory Roads", icon: "🏆", description: "Take on the final dungeon before the Pokemon League, with challenging terrain and rare encounters.", types: ["rock", "ground", "water", "dragon"] },
-  { name: "Safari Zones & Parks", icon: "🦌", description: "Explore special preserves like the Kanto Safari Zone and Great Marsh for unusual Pokemon.", types: ["normal", "grass", "bug", "water"] },
-  { name: "Dimensions & Special Realms", icon: "🌀", description: "Visit otherworldly places like the Distortion World and Ultra Space with unique encounters.", types: ["psychic", "dragon", "ghost", "fairy"] }
+  { name: "Forest Map", icon: "🌳", description: "Search the forest paths for Pokemon from every generation." },
+  { name: "Fire Map", icon: "🔥", description: "Explore a volcanic landscape where any Pokemon may appear." },
+  { name: "Mansion Map", icon: "🏚️", description: "Explore a mysterious mansion for Pokemon from across the Pokedex." },
+  { name: "Factory Map", icon: "🏭", description: "Search the factory floors for Pokemon from every generation." },
+  { name: "Ice Map", icon: "❄️", description: "Explore the frozen map for Pokemon from across the Pokedex." },
+  { name: "Cave Map", icon: "🪨", description: "Search the cave for Pokemon from every generation, including rare species." }
 ];
 const REGION_MAPS = [
   { generation: 1, region: "Kanto", group: "Core", subtitle: "Kanto region", locations: ["Pallet Town", "Viridian Forest", "Mt. Moon", "Cerulean Cave", "Silph Co."] },
@@ -59,16 +48,34 @@ const GYM_ROSTERS = {
   9: [["Nymble", "Lokix", "Tarountula"], ["Smoliv", "Arboliva", "Sudowoodo"], ["Wattrel", "Luxio", "Bellibolt"], ["Veluza", "Wugtrio", "Crabominable"], ["Komala", "Dudunsparce", "Staraptor"], ["Mimikyu", "Banette", "Houndstone"], ["Farigiraf", "Gardevoir", "Espathra"], ["Cetitan", "Frosmoth", "Beartic"]]
 };
 const LEGACY_MAP_NAMES = {
-  Forest: "Forests & Jungles",
-  Fire: "Volcanoes & Fiery Areas",
-  Mansion: "Mansions & Abandoned Buildings",
-  Factory: "Power Plants & Factories",
-  Ice: "Ice Caves & Snowfields",
-  Cave: "Caves & Tunnels"
+  Forest: "Forest Map",
+  Fire: "Fire Map",
+  Mansion: "Mansion Map",
+  Factory: "Factory Map",
+  Ice: "Ice Map",
+  Cave: "Cave Map",
+  "Forests & Jungles": "Forest Map",
+  "Caves & Tunnels": "Cave Map",
+  "Volcanoes & Fiery Areas": "Fire Map",
+  "Ice Caves & Snowfields": "Ice Map",
+  "Mountains & Canyons": "Cave Map",
+  "Water Bodies & Underwater": "Forest Map",
+  "Deserts & Wastelands": "Fire Map",
+  "Swamps & Marshes": "Forest Map",
+  "Meadows, Plains & Beaches": "Forest Map",
+  "Mansions & Abandoned Buildings": "Mansion Map",
+  "Towers & Burial Grounds": "Mansion Map",
+  "Ruins & Temples": "Cave Map",
+  "Power Plants & Factories": "Factory Map",
+  "Villainous Team Bases": "Factory Map",
+  "Victory Roads": "Cave Map",
+  "Safari Zones & Parks": "Forest Map",
+  "Dimensions & Special Realms": "Mansion Map"
 };
 const POKEMON_API = "https://pokeapi.co/api/v2";
 const MAX_POKEMON_ID = 1025;
 const POKEDEX_PAGE_SIZE = 30;
+const SHINY_RATE = 4096;
 
 const screen = document.querySelector("#screen");
 document.querySelector(".brand").addEventListener("click", (event) => {
@@ -84,8 +91,8 @@ let activeTrainerTab = "profile";
 let wildEncounter = null;
 let encounterLoadingProfileId = "";
 let encounterRequestId = 0;
-const typePokemonCache = new Map();
 let dexEntries = null;
+let dexLoadPromise = null;
 let dexError = "";
 let dexPage = 0;
 let dexSearch = "";
@@ -132,7 +139,7 @@ function getProfiles() {
           : [],
         currentMap: typeof profile.currentMap === "string"
           ? LEGACY_MAP_NAMES[profile.currentMap] || profile.currentMap
-          : "Forests & Jungles"
+          : "Forest Map"
       };
     }) : [];
   } catch (error) {
@@ -166,22 +173,15 @@ function renderHome() {
   screen.innerHTML = `
     <div class="home-layout">
       <div class="hero">
-        <span class="eyebrow">A brand new journey</span>
-        <h1>Every great story starts with <span>you.</span></h1>
-        <p class="hero-copy">Choose your path, meet your first partner, and set off on an adventure that's yours to make.</p>
-        <div class="adventure-card">
-          <span class="orbit-star one">✦</span><span class="orbit-star two">✧</span>
-          <span class="adventure-emblem" aria-hidden="true">✦</span>
-          <h2>Your next adventure awaits</h2>
-          <p>One trainer. One partner. A whole world ahead.</p>
-        </div>
+        <span class="eyebrow">Your adventure begins</span>
+        <h1>Pokemon <span>RPG</span></h1>
       </div>
       <nav class="menu-card" aria-label="Main menu">
         <button class="menu-button" data-action="load"><span class="menu-label"><span class="menu-icon">▣</span><strong>Load Game</strong></span><span class="arrow">›</span></button>
         <button class="menu-button" data-action="new"><span class="menu-label"><span class="menu-icon">✚</span><strong>New Game</strong></span><span class="arrow">›</span></button>
         <button class="menu-button subtle" data-action="users"><span class="menu-label"><span class="menu-icon">♙</span><strong>Users</strong></span><span class="arrow">›</span></button>
         <button class="menu-button subtle" data-action="sync"><span class="menu-label"><span class="menu-icon">⟳</span><strong>Sync</strong></span><span class="arrow">›</span></button>
-        <button class="menu-button subtle" data-action="settings"><span class="menu-label"><span class="menu-icon">⚙</span><strong>Language</strong></span><span class="arrow">›</span></button>
+        <button class="menu-button subtle" data-action="settings"><span class="menu-label"><span class="menu-icon">⚙</span><strong>Options</strong></span><span class="arrow">›</span></button>
       </nav>
     </div>`;
 }
@@ -482,41 +482,35 @@ function renderHubContent(profile) {
   if (activeView === "maps") {
     const location = LOCATIONS.find((item) => item.name === profile.currentMap) || LOCATIONS[0];
     const encounter = wildEncounter?.profileId === profile.id ? wildEncounter : null;
-    const region = REGION_MAPS.find((item) => item.generation === profile.unlockedGeneration) || REGION_MAPS[0];
-    return `<div>
-      <section class="region-map-panel panel">
-        <div class="region-map-heading">
-          <div><span class="eyebrow">Regional map</span><h2>Generation ${region.generation} · ${escapeHTML(region.region)}</h2><p>${escapeHTML(region.subtitle)} · ${escapeHTML(region.group)} collection</p></div>
-          <span class="region-generation">G${region.generation}</span>
+    const encounterArt = encounter
+      ? encounter.shiny
+        ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/${encounter.id}.png`
+        : `pokedex-data/images/generation-${encounter.generation}/${String(encounter.id).padStart(4, "0")}-${encounter.slug}.png`
+      : "";
+    return `<div class="map-page">
+      <section class="panel map-picker" aria-labelledby="map-picker-title">
+        <div class="map-picker-heading">
+          <div><span class="eyebrow">Choose an area</span><h2 id="map-picker-title">Maps</h2></div>
+          <span class="stat-chip">6 maps</span>
         </div>
-        <div class="region-map-art" role="img" aria-label="Stylized map of ${escapeHTML(region.region)}">
-          <span class="map-route route-one"></span><span class="map-route route-two"></span>
-          ${region.locations.slice(0, 5).map((place, index) => `<span class="map-location map-location-${index + 1}"><i></i>${escapeHTML(place)}</span>`).join("")}
+        <div class="map-option-list">
+          ${LOCATIONS.map((option, index) => `<button class="map-option${profile.currentMap === option.name ? " active" : ""}" data-action="choose-map" data-map="${escapeHTML(option.name)}" aria-pressed="${profile.currentMap === option.name}">
+            <span class="map-option-art map-option-art-${index + 1}" aria-hidden="true">${option.icon}</span>
+            <strong>${escapeHTML(option.name)}</strong>
+            ${profile.currentMap === option.name ? '<span class="map-option-current">Current</span>' : ""}
+          </button>`).join("")}
         </div>
       </section>
-      <div class="region-map-grid" aria-label="Pokemon region maps">
-        ${REGION_MAPS.map((item) => `<article class="region-map-card${item.generation === region.generation ? " active" : ""}">
-          <div class="region-card-heading"><span class="region-number">G${item.generation}</span><span>${escapeHTML(item.group)}</span></div>
-          <h3>${escapeHTML(item.region)}</h3>
-          <p>${escapeHTML(item.subtitle)}</p>
-          <div class="region-place-list">${item.locations.slice(0, 3).map((place) => `<span>${escapeHTML(place)}</span>`).join("")}</div>
-        </article>`).join("")}
-      </div>
       <section class="panel exploration-panel" aria-live="polite">
-        <div class="exploration-intro"><span class="game-card-icon" aria-hidden="true">${location.icon}</span><div><span class="eyebrow">Current habitat · Generation ${profile.unlockedGeneration}</span><h2>${escapeHTML(location.name)}</h2><p>${location.description}</p></div></div>
+        <div class="exploration-intro"><span class="game-card-icon" aria-hidden="true">${location.icon}</span><div><span class="eyebrow">Current map</span><h2>${escapeHTML(location.name)}</h2><p>${location.description}</p></div></div>
+        <p class="encounter-pool-note">Every map can reveal any of the 1,025 Pokemon, including Legendary Pokemon. Shiny odds: 1 in ${SHINY_RATE.toLocaleString()}.</p>
         ${encounter ? `<div class="wild-encounter">
-          <span class="pokemon-ball" aria-hidden="true">◉</span>
-          <div class="wild-encounter-info"><strong>A wild ${escapeHTML(encounter.name)} appeared!</strong><span>Generation ${encounter.generation} · Level ${encounter.level}</span>${encounter.message ? `<p class="helper-text">${escapeHTML(encounter.message)}</p>` : ""}</div>
+          <img class="encounter-pokemon-art${encounter.shiny ? " shiny" : ""}" src="${encounterArt}" alt="${encounter.shiny ? "Shiny " : ""}${escapeHTML(encounter.name)}" loading="lazy">
+          <div class="wild-encounter-info"><strong>${encounter.shiny ? "✨ Shiny " : ""}Wild ${escapeHTML(encounter.name)} appeared!</strong><span>Generation ${encounter.generation} · Level ${encounter.level}${encounter.shiny ? " · Shiny" : ""}</span>${encounter.message ? `<p class="helper-text">${escapeHTML(encounter.message)}</p>` : ""}</div>
           <div class="encounter-actions"><button class="secondary-button" data-action="catch-pokemon">Try to catch</button><button class="secondary-button" data-action="run-away">Run away</button></div>
         </div>` : `<button class="secondary-button explore-button" data-action="explore-map"${encounterLoadingProfileId === profile.id ? " disabled" : ""}>${encounterLoadingProfileId === profile.id ? "Searching..." : "Explore this area"}</button>`}
       </section>
-      <div class="game-cards">${LOCATIONS.map((location) => `
-      <article class="game-card">
-        <span class="game-card-icon" aria-hidden="true">${location.icon}</span>
-        <h3>${escapeHTML(location.name)}</h3>
-        <p>${location.description}</p>
-        <button class="secondary-button" data-action="choose-map" data-map="${escapeHTML(location.name)}">${profile.currentMap === location.name ? "Current map" : "Choose map"}</button>
-      </article>`).join("")}</div></div>`;
+    </div>`;
   }
   if (activeView === "gyms") return renderGymPanel(profile);
   if (activeView === "battles") return renderTrainerBattle(profile);
@@ -534,13 +528,39 @@ function renderHubContent(profile) {
   }
   if (activeView === "trainer") return renderTrainerPanel(profile);
   const starter = STARTERS.find((item) => item.name === profile.starter);
-  return `<div class="dashboard-grid">
-    <article class="game-card welcome-card"><span class="eyebrow">Welcome back</span><h2>${escapeHTML(profile.name)}'s adventure</h2><p>Your partner ${starter.icon} ${starter.name} is ready to go.</p><span class="stat-chip">Current map · ${escapeHTML(profile.currentMap)}</span></article>
-    <button class="game-card dashboard-link" data-action="navigate-view" data-view="maps"><span class="game-card-icon">🗺️</span><h3>Explore Maps</h3><p>Choose from ${LOCATIONS.length} habitats.</p></button>
-    <button class="game-card dashboard-link" data-action="navigate-view" data-view="pokemon"><span class="game-card-icon">🔴</span><h3>Pokemon</h3><p>View your Pokemon, team, and Pokedex.</p></button>
-    <button class="game-card dashboard-link" data-action="navigate-view" data-view="battles"><span class="game-card-icon">⚔️</span><h3>Battles</h3><p>Gym and trainer battles.</p></button>
-    <button class="game-card dashboard-link" data-action="navigate-view" data-view="center"><span class="game-card-icon">✚</span><h3>Pokemon Center</h3><p>Heal your team for free.</p></button>
-    <button class="game-card dashboard-link" data-action="navigate-view" data-view="trainer"><span class="game-card-icon">♙</span><h3>Trainer</h3><p>Shops, profile, stats, and ranking.</p></button>
+  return `<div class="dashboard-home">
+    <section class="dashboard-hero">
+      <div class="dashboard-greeting">
+        <div><strong>Hello, ${escapeHTML(profile.name)}!</strong><span>Welcome back to</span></div>
+        <span class="dashboard-trainer-id">Trainer ID · ${escapeHTML(profile.id.slice(-6).toUpperCase())}</span>
+      </div>
+      <h2>Pokemon <span>RPG</span></h2>
+      <p>Your partner ${starter.icon} ${starter.name} is ready for the next adventure.</p>
+    </section>
+    <section class="dashboard-guide">
+      <p>Ready to continue your journey?</p>
+      <button class="primary-button" data-action="navigate-view" data-view="maps">Explore your region</button>
+    </section>
+    <section class="dashboard-generations" aria-labelledby="generation-list-title">
+      <div class="dashboard-section-heading"><h2 id="generation-list-title">Regions</h2><span>Gen ${profile.unlockedGeneration} unlocked</span></div>
+      <div class="dashboard-generation-grid">
+        ${REGION_MAPS.map((region) => {
+          const unlocked = region.generation <= profile.unlockedGeneration;
+          return `<article class="dashboard-generation-card${unlocked ? " unlocked" : " locked"}">
+            <div class="dashboard-region-art region-art-${region.generation}" aria-hidden="true">
+              <span>GEN ${region.generation}</span><strong>${region.region.slice(0, 1)}</strong>
+              <span>${unlocked ? "UNLOCKED" : "REGION LOCKED"}</span>
+            </div>
+            <div class="dashboard-generation-info"><strong>${escapeHTML(region.region)}</strong><span>${unlocked ? "Challenges available" : "Complete challenges and collection goal"}</span></div>
+          </article>`;
+        }).join("")}
+      </div>
+    </section>
+    <div class="dashboard-shortcuts">
+      <button class="secondary-button" data-action="navigate-view" data-view="pokemon">My Pokemon</button>
+      <button class="secondary-button" data-action="navigate-view" data-view="battles">Battles</button>
+      <button class="secondary-button" data-action="navigate-view" data-view="gyms">Challenges</button>
+    </div>
   </div>`;
 }
 
@@ -566,7 +586,7 @@ function renderPokemonPanel(profile) {
       const onTeam = team.includes(member.name);
       return `<article class="pokemon-row">
         <span class="pokemon-ball" aria-hidden="true">◉</span>
-        <div class="profile-info"><strong>${escapeHTML(member.name)}</strong><span>Level ${member.level} · HP ${member.hp}/${member.maxHp}${onTeam ? " · On your team" : ""}</span></div>
+        <div class="profile-info"><strong>${member.shiny ? "✨ " : ""}${escapeHTML(member.name)}</strong><span>Level ${member.level} · HP ${member.hp}/${member.maxHp}${member.shiny ? " · Shiny" : ""}${onTeam ? " · On your team" : ""}</span></div>
         ${activePokemonTab === "owned" ? `<button class="secondary-button" data-action="${onTeam ? "team-remove" : "team-add"}" data-species="${escapeHTML(member.name)}">${onTeam ? "Remove from team" : "Add to team"}</button>` : ""}
       </article>`;
     }).join("")}</div>` : `<div class="empty-state">Your team is empty. Catch Pokemon and add them from My Pokemon.</div>`;
@@ -634,47 +654,45 @@ function generationFor(id) {
   return 9;
 }
 
+async function loadAllPokemonSpecies() {
+  if (dexEntries) return dexEntries;
+  if (!dexLoadPromise) {
+    dexLoadPromise = (async () => {
+      const response = await fetch("pokedex-data/pokedex.json");
+      if (!response.ok) throw new Error(`Pokedex data request failed with status ${response.status}`);
+      const result = await response.json();
+      if (!Array.isArray(result)) throw new Error("Invalid Pokedex data.");
+      const entries = result.map((entry) => ({
+        id: Number(entry.serial),
+        name: entry.slug
+      })).filter((entry) => Number.isInteger(entry.id) && entry.id >= 1 &&
+        entry.id <= MAX_POKEMON_ID && typeof entry.name === "string");
+      if (entries.length !== MAX_POKEMON_ID) throw new Error("The complete Pokedex could not be loaded.");
+      return entries;
+    })();
+  }
+  try {
+    dexEntries = await dexLoadPromise;
+    return dexEntries;
+  } catch (error) {
+    dexLoadPromise = null;
+    throw error;
+  }
+}
+
 async function loadPokedex() {
-  if (dexEntries || !navigator.onLine) {
-    if (!dexEntries && !navigator.onLine) dexError = "You're offline. Connect to the internet to load the Pokedex.";
+  if (dexEntries) {
     if (activeView === "pokemon" && activePokemonTab === "pokedex") renderDexContent();
     return;
   }
   dexError = "";
   try {
-    const response = await fetch(`${POKEMON_API}/pokemon?limit=${MAX_POKEMON_ID}`);
-    if (!response.ok) throw new Error(`Pokedex request failed with status ${response.status}`);
-    const result = await response.json();
-    dexEntries = result.results.map((entry) => {
-      const id = Number(entry.url.match(/\/pokemon\/(\d+)\/?$/)?.[1]);
-      return { id, name: entry.name };
-    }).filter((entry) => entry.id >= 1 && entry.id <= MAX_POKEMON_ID);
+    await loadAllPokemonSpecies();
   } catch (error) {
-    console.error("Could not load the Pokedex.", error);
-    dexError = "The Pokedex service couldn't be reached.";
+    console.error("Could not load local Pokedex data.", error);
+    dexError = "The local Pokedex data couldn't be loaded.";
   }
   if (activeView === "pokemon" && activePokemonTab === "pokedex") renderDexContent();
-}
-
-async function loadPokemonByType(type) {
-  if (typePokemonCache.has(type)) return typePokemonCache.get(type);
-  const request = (async () => {
-    const response = await fetch(`${POKEMON_API}/type/${encodeURIComponent(type)}`);
-    if (!response.ok) throw new Error(`Could not load ${type}-type Pokemon: ${response.status}`);
-    const result = await response.json();
-    if (!Array.isArray(result.pokemon)) throw new Error(`Invalid ${type}-type Pokemon response.`);
-    return result.pokemon.map((entry) => {
-      const id = Number(entry.pokemon.url.match(/\/pokemon\/(\d+)\/?$/)?.[1]);
-      return { id, name: entry.pokemon.name };
-    }).filter((entry) => entry.id >= 1 && entry.id <= MAX_POKEMON_ID);
-  })();
-  typePokemonCache.set(type, request);
-  try {
-    return await request;
-  } catch (error) {
-    typePokemonCache.delete(type);
-    throw error;
-  }
 }
 
 async function startWildEncounter() {
@@ -686,30 +704,23 @@ async function startWildEncounter() {
   renderGameHub("maps");
   let notice = "";
   try {
-    const typedPokemon = await Promise.all(location.types.map(loadPokemonByType));
+    const species = await loadAllPokemonSpecies();
     if (requestId !== encounterRequestId || activeProfileId !== profile.id) return;
-    const pokemonById = new Map(typedPokemon.flat().map((pokemon) => [pokemon.id, pokemon]));
-    const caughtNames = new Set(profile.caught.map((pokemon) => pokemon.name.toLowerCase()));
-    const candidates = [...pokemonById.values()].filter((pokemon) =>
-      generationFor(pokemon.id) <= profile.unlockedGeneration &&
-      !caughtNames.has(formatPokemonName(pokemon.name).toLowerCase())
-    );
-    if (!candidates.length) {
-      notice = "No uncaught Pokemon from your unlocked generations were found in this habitat. Try another map.";
-    } else {
-      const pokemon = candidates[Math.floor(Math.random() * candidates.length)];
-      const generation = generationFor(pokemon.id);
-      const level = Math.floor(Math.random() * 7) + 2 + (generation - 1) * 3;
-      wildEncounter = {
-        profileId: profile.id,
-        name: formatPokemonName(pokemon.name),
-        generation,
-        level,
-        message: ""
-      };
-    }
+    const pokemon = species[Math.floor(Math.random() * species.length)];
+    const generation = generationFor(pokemon.id);
+    const level = Math.floor(Math.random() * 7) + 2 + (generation - 1) * 3;
+    wildEncounter = {
+      profileId: profile.id,
+      id: pokemon.id,
+      slug: pokemon.name,
+      name: formatPokemonName(pokemon.name),
+      generation,
+      level,
+      shiny: Math.random() < 1 / SHINY_RATE,
+      message: ""
+    };
   } catch (error) {
-    console.error("Could not load wild Pokemon for this habitat.", error);
+    console.error("Could not load wild Pokemon.", error);
     notice = "Wild Pokemon couldn't be loaded. Check your internet connection and try again.";
   } finally {
     if (requestId === encounterRequestId) {
@@ -796,7 +807,7 @@ function renderGameHub(view = activeView, pokemonTab = activePokemonTab, trainer
     center: "Pokemon Center",
     trainer: "Trainer"
   };
-  screen.innerHTML = `<div class="hub-layout">
+  screen.innerHTML = `<div class="hub-layout view-${activeView}">
     <aside class="hub-sidebar">
       <div class="hub-trainer"><span class="trainer-avatar">♙</span><div><strong>${escapeHTML(profile.name)}</strong><span>Pokemon Trainer</span></div></div>
       <nav class="hub-navigation" aria-label="Game menu">
@@ -917,12 +928,14 @@ screen.addEventListener("click", (event) => {
         break;
       }
       const caughtPokemon = {
+        id: wildEncounter.id,
         name: wildEncounter.name,
         level: wildEncounter.level,
+        shiny: wildEncounter.shiny,
         hp: 15 + wildEncounter.level * 2,
         maxHp: 15 + wildEncounter.level * 2
       };
-      const addedToTeam = profile.team.length < 6;
+      const addedToTeam = profile.team.length < 6 && !profile.team.includes(caughtPokemon.name);
       const caught = [...profile.caught, caughtPokemon];
       const unlockedGeneration = nextGenerationIfReady(profile, { caught });
       updateActiveProfile({
@@ -933,10 +946,10 @@ screen.addEventListener("click", (event) => {
       wildEncounter = null;
       renderGameHub("maps");
       if (unlockedGeneration) {
-        showNotice(`You caught ${caughtPokemon.name}. Generation ${unlockedGeneration} is now unlocked!`, true);
+        showNotice(`You caught ${caughtPokemon.shiny ? "a Shiny " : ""}${caughtPokemon.name}. Generation ${unlockedGeneration} is now unlocked!`, true);
       } else {
         showNotice(
-          `You caught ${caughtPokemon.name}${addedToTeam ? " and added it to your team" : " and added it to your collection"}.`,
+          `You caught ${caughtPokemon.shiny ? "a Shiny " : ""}${caughtPokemon.name}${addedToTeam ? " and added it to your team" : " and added it to your collection"}.`,
           true
         );
       }
@@ -1093,7 +1106,7 @@ screen.addEventListener("submit", (event) => {
     team: [selectedStarter],
     unlockedGeneration: 1,
     gymBadges: {},
-    currentMap: "Forests & Jungles",
+    currentMap: "Forest Map",
     visitedMaps: []
   };
   try {
