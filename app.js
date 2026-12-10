@@ -77,6 +77,9 @@ const MAX_POKEMON_ID = 1025;
 const POKEDEX_PAGE_SIZE = 30;
 const SHINY_RATE = 4096;
 const NO_ENCOUNTER_CHANCE = 0.25;
+const MIN_POKEMON_LEVEL = 15;
+const MAX_POKEMON_LEVEL = 100;
+const HP_PER_POKEMON_LEVEL = 4;
 const LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL = 800;
 const TRAINER_COIN_REWARD = 250;
 const GYM_COIN_REWARD = 500;
@@ -172,14 +175,9 @@ function getProfiles() {
       STARTERS.some((starter) => starter.name === profile.starter)
     ).map((profile) => {
       const caught = Array.isArray(profile.caught)
-        ? profile.caught.filter((pokemon) => pokemon && typeof pokemon.name === "string").map((pokemon) => ({
-          ...pokemon,
-          level: Number.isInteger(pokemon.level) ? Math.min(100, Math.max(1, pokemon.level)) : 5,
-          hp: Number.isFinite(pokemon.hp) ? Math.max(0, pokemon.hp) : 20,
-          maxHp: Number.isFinite(pokemon.maxHp) ? Math.max(1, pokemon.maxHp) : 20
-        }))
-        : [{ name: profile.starter, level: 5, hp: 20, maxHp: 20 }];
-      if (!caught.length) caught.push({ name: profile.starter, level: 5, hp: 20, maxHp: 20 });
+        ? profile.caught.filter((pokemon) => pokemon && typeof pokemon.name === "string").map(normalizePokemon)
+        : [createPokemon(profile.starter)];
+      if (!caught.length) caught.push(createPokemon(profile.starter));
       const savedInventory = profile.inventory && typeof profile.inventory === "object" && !Array.isArray(profile.inventory)
         ? profile.inventory
         : DEFAULT_INVENTORY;
@@ -248,6 +246,36 @@ function saveProfiles(profiles) {
   }
 }
 
+function getPokemonMaxHp(level) {
+  return Math.min(MAX_POKEMON_LEVEL, Math.max(MIN_POKEMON_LEVEL, level)) * HP_PER_POKEMON_LEVEL;
+}
+
+function normalizePokemon(pokemon) {
+  const level = Math.min(MAX_POKEMON_LEVEL, Math.max(
+    MIN_POKEMON_LEVEL,
+    Number.isInteger(pokemon.level) ? pokemon.level : MIN_POKEMON_LEVEL
+  ));
+  const oldMaxHp = Number.isFinite(pokemon.maxHp) && pokemon.maxHp > 0
+    ? pokemon.maxHp
+    : getPokemonMaxHp(level);
+  const oldHp = Number.isFinite(pokemon.hp)
+    ? Math.min(oldMaxHp, Math.max(0, pokemon.hp))
+    : oldMaxHp;
+  const maxHp = getPokemonMaxHp(level);
+  return {
+    ...pokemon,
+    level,
+    hp: Math.round((oldHp / oldMaxHp) * maxHp),
+    maxHp
+  };
+}
+
+function createPokemon(name, level = MIN_POKEMON_LEVEL, details = {}) {
+  const normalizedLevel = Math.min(MAX_POKEMON_LEVEL, Math.max(MIN_POKEMON_LEVEL, level));
+  const maxHp = getPokemonMaxHp(normalizedLevel);
+  return { ...details, name, level: normalizedLevel, hp: maxHp, maxHp };
+}
+
 function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -265,15 +293,13 @@ function renderHome() {
   screen.innerHTML = `
     <div class="home-layout">
       <div class="hero">
-        <span class="eyebrow">Your adventure begins</span>
-        <h1>Pokemon <span>RPG</span></h1>
+        <h1 class="home-logo">POKE RPG</h1>
       </div>
       <nav class="menu-card" aria-label="Main menu">
         <button class="menu-button" data-action="load"><span class="menu-label"><span class="menu-icon">▣</span><strong>Load Game</strong></span><span class="arrow">›</span></button>
         <button class="menu-button" data-action="new"><span class="menu-label"><span class="menu-icon">✚</span><strong>New Game</strong></span><span class="arrow">›</span></button>
-        <button class="menu-button subtle" data-action="users"><span class="menu-label"><span class="menu-icon">♙</span><strong>Users</strong></span><span class="arrow">›</span></button>
-        <button class="menu-button subtle" data-action="sync"><span class="menu-label"><span class="menu-icon">⟳</span><strong>Sync</strong></span><span class="arrow">›</span></button>
-        <button class="menu-button subtle" data-action="settings"><span class="menu-label"><span class="menu-icon">⚙</span><strong>Options</strong></span><span class="arrow">›</span></button>
+        <button class="menu-button" data-action="settings"><span class="menu-label"><span class="menu-icon">⚙</span><strong>Options</strong></span><span class="arrow">›</span></button>
+        <button class="menu-button" data-action="about"><span class="menu-label"><span class="menu-icon">ⓘ</span><strong>About</strong></span><span class="arrow">›</span></button>
       </nav>
     </div>`;
 }
@@ -284,7 +310,7 @@ function renderNewGame() {
     <div class="page-layout">
       <div class="page-heading">
         <div><span class="eyebrow">A new beginning</span><h1>Create your profile</h1><p>First, tell us what to call you.</p></div>
-        <button class="back-button" data-action="home">← Menu</button>
+        <button class="back-button" data-action="home">← Main menu</button>
       </div>
       <form class="panel" id="new-game-form">
         <div class="form-section">
@@ -314,7 +340,7 @@ function renderProfiles(mode = "load") {
     <div class="page-layout">
       <div class="page-heading">
         <div><span class="eyebrow">${mode === "users" ? "Trainer list" : "Welcome back"}</span><h1>${heading}</h1><p>${subheading}</p></div>
-        <button class="back-button" data-action="home">← Menu</button>
+        <button class="back-button" data-action="home">← Main menu</button>
       </div>
       <div class="panel">
         ${profiles.length ? `<div class="profile-list">${profiles.map((profile) => {
@@ -338,8 +364,8 @@ function renderSettings() {
   screen.innerHTML = `
     <div class="page-layout">
       <div class="page-heading">
-        <div><span class="eyebrow">Preferences</span><h1>Language</h1><p>Choose your preferred language.</p></div>
-        <button class="back-button" data-action="home">← Menu</button>
+        <div><span class="eyebrow">Preferences</span><h1>Options</h1><p>Choose your language and manage your local game data.</p></div>
+        <button class="back-button" data-action="home">← Main menu</button>
       </div>
       <div class="panel">
         <label class="setting-row" for="language-select">
@@ -348,8 +374,31 @@ function renderSettings() {
             ${LANGUAGES.map((language) => `<option${language === currentLanguage ? " selected" : ""}>${language}</option>`).join("")}
           </select>
         </label>
+        <div class="setting-row">
+          <span class="setting-copy"><strong>Game profiles</strong><span>Manage the adventures saved on this device.</span></span>
+          <button class="secondary-button" data-action="users">Manage profiles</button>
+        </div>
+        <div class="setting-row">
+          <span class="setting-copy"><strong>Save data</strong><span>View sync status for your game data.</span></span>
+          <button class="secondary-button" data-action="sync">Sync data</button>
+        </div>
       </div>
       <div class="notice">Your language preference is saved on this device. Game text is currently available in English.</div>
+    </div>`;
+}
+
+function renderAbout() {
+  screen.innerHTML = `
+    <div class="page-layout">
+      <div class="page-heading">
+        <div><span class="eyebrow">About</span><h1>Poke RPG</h1><p>A Pokémon-inspired adventure game.</p></div>
+        <button class="back-button" data-action="home">← Main menu</button>
+      </div>
+      <div class="panel">
+        <h2>Your adventure starts here</h2>
+        <p>Choose a partner, explore regions, collect Pokémon, and take on trainer and gym challenges.</p>
+        <button class="primary-button" data-action="home">Return to main menu</button>
+      </div>
     </div>`;
 }
 
@@ -374,7 +423,7 @@ function renderSync() {
     <div class="page-layout">
       <div class="page-heading">
         <div><span class="eyebrow">Keep your adventure safe</span><h1>Sync data</h1><p>Manage how your game data is kept up to date.</p></div>
-        <button class="back-button" data-action="home">← Menu</button>
+        <button class="back-button" data-action="home">← Main menu</button>
       </div>
       <div class="panel">
         <div class="setting-row">
@@ -559,7 +608,11 @@ function startTrainerBattle(profile) {
     profileId: profile.id,
     status: "active",
     turn: 1,
-    player: { name: playerPokemon?.name || profile.starter, hp: playerPokemon?.hp || 20, maxHp: playerPokemon?.maxHp || 20 },
+    player: {
+      name: playerPokemon?.name || profile.starter,
+      hp: playerPokemon?.hp ?? getPokemonMaxHp(playerPokemon?.level ?? MIN_POKEMON_LEVEL),
+      maxHp: playerPokemon?.maxHp ?? getPokemonMaxHp(playerPokemon?.level ?? MIN_POKEMON_LEVEL)
+    },
     opponent: { name: opponentName, hp: level * 3, maxHp: level * 3 },
     message: `${opponentName} is ready. Choose your move!`
   };
@@ -602,6 +655,13 @@ function encounterArtwork(encounter) {
   return `pokedex-data/images/generation-${encounter.generation}/${String(encounter.id).padStart(4, "0")}-${encounter.slug}.png`;
 }
 
+function battlePokemonArtwork(pokemon) {
+  const starterId = STARTERS.find((starter) => starter.name === pokemon?.name)?.id;
+  const id = pokemon?.id || starterId;
+  if (!id) return "";
+  return `pokedex-data/images/generation-${generationFor(id)}/${String(id).padStart(4, "0")}-${slugPokemonName(pokemon.name)}.png`;
+}
+
 function renderWildEncounterCard(encounter) {
   const specialLabel = encounter.mythical ? " · Mythical" : encounter.legendary ? " · Legendary" : "";
   return `<div class="wild-encounter">
@@ -629,34 +689,46 @@ function renderWildBattle(profile, encounter, battle) {
   const playerPercent = Math.max(0, Math.round((battle.player.hp / battle.player.maxHp) * 100));
   const opponentPercent = Math.max(0, Math.round((battle.opponent.hp / battle.opponent.maxHp) * 100));
   const isActive = battle.status === "active";
+  const currentPokemon = profile.caught[battle.player.caughtIndex];
   const switchOptions = ableTeamMembers(profile, profile.caught, battle.player.caughtIndex);
   const hasAbleTeamPokemon = ableTeamMembers(profile).length > 0;
   const availableBalls = SHOP_ITEMS.filter((item) =>
     item.category === "capture" && profile.inventory[item.id] > 0
   );
+  const menu = battle.menu || "";
+  const activeMenu = isActive && menu === "bag"
+    ? `${availableBalls.map((ball) => `<button class="battle-menu-item" data-action="catch-pokemon" data-ball="${ball.id}">${escapeHTML(ball.name)} <span>× ${profile.inventory[ball.id]}</span></button>`).join("") || `<p class="battle-menu-empty">Your Bag has no Poke Balls.</p><button class="battle-menu-item" data-action="open-mart">Buy Poke Balls</button>`}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
+    : isActive && menu === "pokemon"
+      ? `${switchOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="switch-wild-pokemon" data-index="${index}">${pokemon.shiny ? "✨ " : ""}${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level} · HP ${pokemon.hp}/${pokemon.maxHp}</span></button>`).join("") || `<p class="battle-menu-empty">No other able Pokemon in your team.</p>`}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
+      : "";
+  const mainActions = isActive && !menu
+    ? `<button class="battle-action-button" data-action="wild-attack">Fight</button><button class="battle-action-button" data-action="wild-bag">Bag</button><button class="battle-action-button battle-pokemon-action" data-action="wild-pokemon-menu">Pokemon</button><button class="battle-run-action" data-action="run-away">Run away</button>`
+    : activeMenu;
+  const finishedActions = battle.status === "won"
+    ? `${availableBalls.map((ball) => `<button class="battle-action-button" data-action="catch-pokemon" data-ball="${ball.id}">${escapeHTML(ball.name)} × ${profile.inventory[ball.id]}</button>`).join("") || `<button class="battle-menu-item" data-action="open-mart">Buy Poke Balls</button>`}<button class="battle-run-action" data-action="run-away">Leave Pokemon</button>`
+    : battle.status === "switch"
+      ? ""
+      : `<button class="battle-action-button" data-action="start-wild-battle"${hasAbleTeamPokemon ? "" : " disabled"}>Try battle again</button><button class="battle-action-button" data-action="navigate-view" data-view="center">Pokemon Center</button><button class="battle-run-action" data-action="run-away">Leave Pokemon</button>`;
   return `<section class="battle-arena wild-battle ${battle.status}">
-    <div class="battle-topline"><span class="eyebrow">${encounter.shiny ? "Shiny " : ""}Wild Pokemon</span><span class="stat-chip">Turn ${battle.turn}</span></div>
-    <div class="battle-combatants">
-      <article class="battle-combatant opponent">
-        <img class="battle-pokemon-art${encounter.shiny ? " shiny" : ""}" src="${encounterArtwork(encounter)}" alt="${encounter.shiny ? "Shiny " : ""}${escapeHTML(encounter.name)}">
-        <div><span>Wild ${encounter.mythical ? "Mythical " : encounter.legendary ? "Legendary " : ""}Pokemon · Lv. ${encounter.level}</span><strong>${escapeHTML(encounter.name)}</strong></div>
-        <div class="battle-health"><span><b>HP ${battle.opponent.hp}/${battle.opponent.maxHp}</b></span><div><i style="width:${opponentPercent}%"></i></div></div>
+    <div class="battle-field">
+      <article class="battle-status-card wild-status">
+        <span class="battle-kind">${encounter.shiny ? "Shiny " : ""}${encounter.mythical ? "Mythical " : encounter.legendary ? "Legendary " : "Wild"} Pokemon</span>
+        <div class="battle-status-heading"><strong>${escapeHTML(encounter.name)}</strong><span>Lv. ${encounter.level}</span></div>
+        <div class="battle-hp-row"><span>HP</span><div class="battle-hp-track"><i style="width:${opponentPercent}%"></i></div></div>
+        <small>${battle.opponent.hp}/${battle.opponent.maxHp} HP</small>
       </article>
-      <article class="battle-combatant player">
-        <span class="battle-avatar">${STARTERS.find((starter) => starter.name === profile.starter)?.icon || "◉"}</span>
-        <div><span>${escapeHTML(profile.name)}'s Pokemon</span><strong>${escapeHTML(battle.player.name)}</strong></div>
-        <div class="battle-health"><span><b>HP ${battle.player.hp}/${battle.player.maxHp}</b></span><div><i style="width:${playerPercent}%"></i></div></div>
+      <img class="battle-field-pokemon wild-field-pokemon${encounter.shiny ? " shiny" : ""}" src="${encounterArtwork(encounter)}" alt="${encounter.shiny ? "Shiny " : ""}${escapeHTML(encounter.name)}">
+      <img class="battle-field-pokemon player-field-pokemon" src="${battlePokemonArtwork(currentPokemon)}" alt="${escapeHTML(battle.player.name)}">
+      <article class="battle-status-card player-status">
+        <span class="battle-kind">${escapeHTML(profile.name)}'s Pokemon</span>
+        <div class="battle-status-heading"><strong>${escapeHTML(battle.player.name)}</strong><span>Lv. ${battle.player.level}</span></div>
+        <div class="battle-hp-row"><span>HP</span><div class="battle-hp-track"><i style="width:${playerPercent}%"></i></div></div>
+        <small>${battle.player.hp}/${battle.player.maxHp} HP</small>
       </article>
     </div>
     <div class="battle-message" aria-live="polite">${escapeHTML(battle.message)}</div>
-    <div class="battle-actions">
-      ${isActive
-        ? `<button class="primary-button" data-action="wild-attack">Fight</button><button class="secondary-button" data-action="run-away">Run away</button>`
-        : battle.status === "switch"
-          ? ""
-        : battle.status === "won"
-          ? `${availableBalls.map((ball) => `<button class="primary-button" data-action="catch-pokemon" data-ball="${ball.id}">Use ${ball.name} (${profile.inventory[ball.id]})</button>`).join("") || `<button class="secondary-button" data-action="open-mart">Buy Poke Balls</button>`}<button class="secondary-button" data-action="run-away">Leave Pokemon</button>`
-          : `<button class="primary-button" data-action="start-wild-battle"${hasAbleTeamPokemon ? "" : " disabled"}>Try battle again</button><button class="secondary-button" data-action="navigate-view" data-view="center">Pokemon Center</button><button class="secondary-button" data-action="run-away">Leave Pokemon</button>`}
+    <div class="battle-actions${menu ? " menu-open" : ""}">
+      ${isActive ? mainActions : finishedActions}
     </div>
     ${battle.status === "switch" ? `<div class="switch-pokemon-overlay">
       <section class="switch-pokemon-dialog" role="dialog" aria-modal="true" aria-labelledby="switch-pokemon-title">
@@ -1152,6 +1224,7 @@ function startWildBattle() {
   wildBattle = {
     profileId: profile.id,
     status: "active",
+    menu: "",
     turn: 1,
     player: { caughtIndex: playerPokemonIndex, name: playerPokemon.name, level: playerPokemon.level || 5, hp, maxHp },
     opponent: { name: wildEncounter.name, hp: opponentMaxHp, maxHp: opponentMaxHp },
@@ -1380,6 +1453,7 @@ screen.addEventListener("click", (event) => {
     case "users": renderProfiles("users"); break;
     case "settings": renderSettings(); break;
     case "sync": renderSync(); break;
+    case "about": renderAbout(); break;
     case "open-profile": {
       const profile = getProfiles().find((item) => item.id === target.dataset.id);
       if (profile) openProfile(profile);
@@ -1434,13 +1508,16 @@ screen.addEventListener("click", (event) => {
       const index = Number(target.dataset.index);
       const pokemon = profile?.caught[index];
       if (!profile || !pokemon || profile.inventory["rare-candy"] < 1) break;
-      if (pokemon.level >= 100) {
+      if (pokemon.level >= MAX_POKEMON_LEVEL) {
         showNotice(`${pokemon.name} is already at the maximum level.`);
         break;
       }
-      const caught = profile.caught.map((member, caughtIndex) =>
-        caughtIndex === index ? { ...member, level: member.level + 1 } : member
-      );
+      const caught = profile.caught.map((member, caughtIndex) => {
+        if (caughtIndex !== index) return member;
+        const level = member.level + 1;
+        const maxHp = getPokemonMaxHp(level);
+        return { ...member, level, hp: Math.min(maxHp, member.hp + HP_PER_POKEMON_LEVEL), maxHp };
+      });
       updateActiveProfile({
         caught,
         inventory: { ...profile.inventory, "rare-candy": profile.inventory["rare-candy"] - 1 },
@@ -1489,17 +1566,38 @@ screen.addEventListener("click", (event) => {
       if (profile) performWildAttack(profile);
       break;
     }
+    case "wild-bag":
+    case "wild-pokemon-menu": {
+      const profile = getActiveProfile();
+      if (!profile || wildBattle?.profileId !== profile.id || wildBattle.status !== "active") break;
+      wildBattle = {
+        ...wildBattle,
+        menu: target.dataset.action === "wild-bag" ? "bag" : "pokemon"
+      };
+      renderGameHub("maps");
+      break;
+    }
+    case "close-wild-menu": {
+      const profile = getActiveProfile();
+      if (!profile || wildBattle?.profileId !== profile.id || wildBattle.status !== "active") break;
+      wildBattle = { ...wildBattle, menu: "" };
+      renderGameHub("maps");
+      break;
+    }
     case "switch-wild-pokemon": {
       const profile = getActiveProfile();
       const caughtIndex = Number(target.dataset.index);
       const pokemon = profile?.caught[caughtIndex];
-      if (!profile || !wildBattle || wildBattle.profileId !== profile.id || wildBattle.status !== "switch" ||
+      const canSwitch = wildBattle?.status === "switch" ||
+        (wildBattle?.status === "active" && wildBattle.menu === "pokemon");
+      if (!profile || !wildBattle || wildBattle.profileId !== profile.id || !canSwitch ||
         !Number.isInteger(caughtIndex) || !pokemon || caughtIndex === wildBattle.player.caughtIndex ||
         !profile.team.includes(pokemon.name) || profile.caught.findIndex((member) => member.name === pokemon.name) !== caughtIndex ||
         pokemon.hp <= 0) break;
       wildBattle = {
         ...wildBattle,
         status: "active",
+        menu: "",
         player: {
           caughtIndex,
           name: pokemon.name,
@@ -1514,7 +1612,8 @@ screen.addEventListener("click", (event) => {
     }
     case "catch-pokemon": {
       const profile = getActiveProfile();
-      if (!profile || wildEncounter?.profileId !== profile.id || wildBattle?.status !== "won") break;
+      if (!profile || wildEncounter?.profileId !== profile.id ||
+        !["active", "won"].includes(wildBattle?.status)) break;
       if (wildEncounter.legendaryOrMythical &&
         getPlayerLevel(profile) < LEGENDARY_MYTHICAL_MIN_PLAYER_LEVEL) {
         wildEncounter = null;
@@ -1536,22 +1635,26 @@ screen.addEventListener("click", (event) => {
         break;
       }
       const inventory = { ...profile.inventory, [ball.id]: profile.inventory[ball.id] - 1 };
-      if (Math.random() >= (wildEncounter.legendaryOrMythical && ball.id !== "master-ball" ? ball.catchRate * 0.5 : ball.catchRate)) {
+      const remainingHealth = wildBattle.status === "won"
+        ? 0
+        : wildBattle.opponent.hp / wildBattle.opponent.maxHp;
+      const healthMultiplier = 0.25 + 0.75 * (1 - remainingHealth);
+      const catchRate = ball.id === "master-ball"
+        ? 1
+        : ball.catchRate * healthMultiplier * (wildEncounter.legendaryOrMythical ? 0.5 : 1);
+      if (Math.random() >= catchRate) {
         updateActiveProfile({ inventory });
         const message = `${wildEncounter.name} broke free! Try again or leave it.`;
         wildEncounter = { ...wildEncounter, message };
-        wildBattle = { ...wildBattle, message };
+        wildBattle = { ...wildBattle, menu: "", message };
         renderGameHub("maps");
         break;
       }
-      const caughtPokemon = {
-        id: wildEncounter.id,
-        name: wildEncounter.name,
-        level: wildEncounter.level,
-        shiny: wildEncounter.shiny,
-        hp: 15 + wildEncounter.level * 2,
-        maxHp: 15 + wildEncounter.level * 2
-      };
+      const caughtPokemon = createPokemon(
+        wildEncounter.name,
+        Math.max(MIN_POKEMON_LEVEL, wildEncounter.level),
+        { id: wildEncounter.id, shiny: wildEncounter.shiny }
+      );
       const addedToTeam = profile.team.length < 6 && !profile.team.includes(caughtPokemon.name);
       const caught = [...profile.caught, caughtPokemon];
       const seenPokemon = [...new Set([...profile.seenPokemon, caughtPokemon.name.toLowerCase()])];
@@ -1730,7 +1833,7 @@ screen.addEventListener("submit", (event) => {
     level: 1,
     starter: selectedStarter,
     createdAt: new Date().toISOString(),
-    caught: [{ name: selectedStarter, level: 5, hp: 20, maxHp: 20 }],
+    caught: [createPokemon(selectedStarter)],
     seenPokemon: [selectedStarter.toLowerCase()],
     team: [selectedStarter],
     coins: 1000,
