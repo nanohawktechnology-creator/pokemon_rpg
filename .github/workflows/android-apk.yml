@@ -31,14 +31,6 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: platform-tools
-
-      - name: Install Android API 37
-        run: sdkmanager --channel=3 "platforms;android-37"
-
       - name: Build debug APK
         run: |
           npm ci
