@@ -31,8 +31,11 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - name: Validate web app syntax
-        run: node --check app.js
+      - name: Validate web app and game rules
+        run: |
+          node --check app.js
+          node --check game-rules.js
+          node --test test/game-rules.test.js
 
       - name: Build debug APK
         run: |

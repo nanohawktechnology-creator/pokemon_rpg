@@ -17,9 +17,12 @@
 * { box-sizing: border-box; }
 
 body {
-  min-width: 320px;
+  width: 100%;
+  min-width: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
+  overflow-x: hidden;
   background:
     radial-gradient(ellipse at 50% 25%, rgb(38 64 102 / 36%), transparent 58%),
     #101a30;
@@ -551,12 +554,15 @@ body {
 }
 
 .game-shell {
-  width: min(100%, 440px);
-  padding: 0 12px;
+  width: min(100%, 1120px);
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 clamp(12px, 2.4vw, 24px);
   background:
     repeating-linear-gradient(90deg, #00000004 0 1px, transparent 1px 5px),
     radial-gradient(ellipse at 50% 43%, #fff 0%, #ededed 63%, #c9c9c9 100%);
-  box-shadow: 0 0 36px #000;
+  box-shadow: 0 0 24px #0002;
 }
 
 .topbar {
@@ -1170,4 +1176,257 @@ body {
 @media (max-width: 450px) {
   .switch-pokemon-dialog { padding: 17px; }
   .switch-pokemon-choice { flex-direction: column; gap: 4px; }
+}
+
+.pokemon-health-meter {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  margin-top: 4px;
+  color: #425461;
+  font-size: 11px;
+  line-height: 1.2;
+}
+.pokemon-health-track {
+  height: 8px;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #c4cbd0;
+}
+.pokemon-health-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width .28s ease, background-color .2s ease;
+}
+.pokemon-health-meter small { color: #354c58; font-size: inherit; white-space: nowrap; }
+.battle-health div[role="progressbar"],
+.battle-hp-track[role="progressbar"] { overflow: hidden; }
+.battle-health i, .battle-hp-track i { transition: width .28s ease, background-color .2s ease; }
+.team-slot .pokemon-health-meter { width: 100%; }
+.team-slot .pokemon-health-meter small { font-size: 9px; }
+.center-pokemon .pokemon-health-meter,
+.profile-team-preview .pokemon-health-meter { width: 100%; }
+.center-pokemon .pokemon-health-meter small,
+.profile-team-preview .pokemon-health-meter small { font-size: 10px; }
+.profile-team-preview > div > section { min-width: 0; flex: 1; }
+.profile-team-preview > div > section > span { display: block; overflow-wrap: anywhere; }
+.pokemon-row .profile-info { min-width: 0; }
+.pokemon-row .profile-info > span { display: block; line-height: 1.45; overflow-wrap: anywhere; }
+.pokemon-row .pokemon-health-meter { max-width: 260px; }
+.owned-details .pokemon-health-meter { max-width: 360px; margin: 0 0 14px; }
+.switch-pokemon-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.switch-pokemon-choice .pokemon-health-meter { grid-column: 1 / -1; width: 100%; }
+.battle-menu-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.battle-menu-item .pokemon-health-meter { grid-column: 1 / -1; width: 100%; }
+.battle-menu-item .pokemon-health-meter small { font-size: 10px; }
+
+@media (max-width: 720px), (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  html, body { width: 100%; max-width: 100%; }
+  .game-shell {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: env(safe-area-inset-top) clamp(10px, 4vw, 18px) 0;
+    box-shadow: none;
+  }
+  .game-shell:has(.home-layout) {
+    width: 100%;
+    padding: env(safe-area-inset-top) clamp(12px, 4vw, 20px) 0;
+    box-shadow: none;
+  }
+  .topbar {
+    height: clamp(52px, 13vw, 60px);
+    min-height: 52px;
+    margin-right: calc(-1 * clamp(10px, 4vw, 18px));
+    margin-left: calc(-1 * clamp(10px, 4vw, 18px));
+    padding-right: clamp(10px, 4vw, 18px);
+    padding-left: clamp(10px, 4vw, 18px);
+  }
+  .brand { gap: 8px; font-size: clamp(11px, 3vw, 13px); }
+  .save-indicator { gap: 6px; font-size: clamp(9px, 2.7vw, 11px); }
+  .screen { min-width: 0; padding: 14px 0 24px; }
+  .screen:has(.home-layout) { padding: clamp(26px, 7vh, 48px) 0 30px; }
+  .home-layout:has(.hero) { gap: clamp(24px, 7vh, 54px); }
+  .home-layout .menu-card { width: min(100%, 17rem); gap: clamp(14px, 4vh, 24px); }
+  .page-layout, .game-screen, .hub-layout, .hub-main, #hub-content { min-width: 0; width: 100%; }
+  .hub-layout { display: block; }
+  .hub-main { padding: 4px 0 12px; }
+  .hub-heading { align-items: flex-start; gap: 8px; margin: 0 0 12px; }
+  .hub-heading h1 { font-size: clamp(22px, 6vw, 28px); }
+  .hub-heading-stats { min-width: 0; }
+  .hub-heading .stat-chip { white-space: normal; }
+  .panel { min-width: 0; padding: clamp(12px, 3.8vw, 17px); }
+
+  .game-navigation {
+    position: static;
+    z-index: auto;
+    margin: 0 0 12px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .main-navigation {
+    position: fixed;
+    z-index: 50;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: clamp(2px, 1vw, 6px);
+    margin: 0;
+    padding: 5px max(6px, env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
+    border-top: 1px solid #08799f;
+    background: #08addd;
+    box-shadow: 0 -5px 18px #08283c30;
+  }
+  .main-nav-button {
+    min-width: 0;
+    min-height: clamp(50px, 14vw, 58px);
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 2px;
+    border-radius: 9px;
+    font-size: clamp(10px, 2.8vw, 11px);
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .main-nav-button:hover { transform: none; }
+  .main-nav-icon { font-size: clamp(19px, 6vw, 24px); }
+  .main-subnavigation {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 6px;
+    margin: 0 0 12px;
+    overflow: visible;
+  }
+  .main-subnavigation-maps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .main-subnav-button {
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px clamp(3px, 1.2vw, 8px);
+    border-color: #68a6b8;
+    background: #d5f3fd;
+    color: #123849;
+    font-size: clamp(10px, 2.8vw, 12px);
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .main-subnav-button span { flex: 0 0 auto; font-size: clamp(13px, 3.7vw, 16px); }
+  .main-subnav-button:hover, .main-subnav-button.active { border-color: #08799f; background: #08addd; color: #fff; }
+  .screen:has(.game-navigation) { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+
+  .map-page, .map-option-list { width: 100%; min-width: 0; }
+  .map-option {
+    min-height: clamp(56px, 16vw, 64px);
+    grid-template-columns: clamp(38px, 12vw, 46px) minmax(0, 1fr) auto;
+    gap: clamp(5px, 2vw, 9px);
+    padding: clamp(5px, 1.7vw, 8px);
+  }
+  .map-option-art { width: clamp(36px, 11vw, 44px); height: clamp(36px, 11vw, 44px); font-size: clamp(20px, 7vw, 26px); }
+  .map-option strong { font-size: clamp(11px, 3.4vw, 14px); }
+  .map-option-copy small { line-height: 1.25; overflow-wrap: anywhere; }
+  .map-option-current { max-width: 4.5em; text-align: right; overflow-wrap: anywhere; }
+  .map-detail-panel { width: 100%; }
+  .region-map-art { height: clamp(180px, 55vw, 250px); }
+  .battle-arena { min-height: 0; padding: clamp(11px, 3.4vw, 18px); }
+  .battle-combatants { gap: clamp(8px, 2.5vw, 12px); margin-top: 14px; }
+  .battle-combatant {
+    min-width: 0;
+    min-height: 0;
+    grid-template-columns: clamp(44px, 14vw, 58px) minmax(0, 1fr);
+    gap: 8px;
+    padding: clamp(9px, 3vw, 14px);
+  }
+  .battle-avatar { width: clamp(44px, 14vw, 58px); height: clamp(44px, 14vw, 58px); }
+  .battle-combatant strong { font-size: clamp(14px, 4vw, 17px); overflow-wrap: anywhere; }
+  .battle-health { margin-top: 9px; }
+  .battle-message { min-height: 48px; margin: 12px 0 10px; padding: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+  .battle-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .battle-actions > button { min-width: 0; min-height: 46px; padding: 8px; overflow-wrap: anywhere; }
+  .wild-battle { padding: clamp(9px, 3vw, 13px); }
+  .wild-battle .battle-field { height: clamp(248px, 42svh, 320px); }
+  .battle-field-pokemon { width: clamp(92px, 30vw, 132px); height: clamp(92px, 30vw, 132px); }
+  .wild-status { top: 10px; left: 8px; }
+  .player-status { right: 8px; bottom: 10px; }
+  .battle-status-card { width: min(66%, 250px); padding: 7px 8px; }
+  .battle-status-card strong { overflow-wrap: anywhere; }
+  .battle-pokemon-action { width: min(100%, 220px); }
+  .center-team-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .center-pokemon { min-width: 0; }
+  .center-pokemon > img { width: clamp(40px, 13vw, 54px); height: clamp(40px, 13vw, 54px); }
+  .team-slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(6px, 2vw, 9px); }
+  .team-slot { min-height: 0; padding: clamp(7px, 2.5vw, 11px); }
+  .team-slot .collection-pokemon-art { width: clamp(56px, 20vw, 82px); height: clamp(56px, 20vw, 82px); }
+  .team-slot > span, .team-slot > strong { max-width: 100%; overflow-wrap: anywhere; }
+  .team-slot-actions { width: 100%; }
+  .team-slot-actions button { min-width: 40px; min-height: 40px; }
+  .pokemon-row { min-width: 0; gap: 9px; padding: 9px; }
+  .collection-pokemon-art { width: clamp(44px, 15vw, 58px); height: clamp(44px, 15vw, 58px); flex-basis: clamp(44px, 15vw, 58px); }
+  .pokemon-row-actions { width: 100%; max-width: none; margin: 0; }
+  .pokemon-row-actions button { min-height: 42px; }
+  .profile-team-preview { grid-template-columns: 1fr; }
+  .profile-team-preview > div { min-width: 0; }
+  .profile-team-preview img { width: 38px; height: 38px; flex: 0 0 38px; }
+  .shop-item, .shop-item-actions, .trainer-tier-card, .dex-detail { min-width: 0; }
+  .shop-item-actions { flex-direction: row; align-items: center; }
+  .switch-pokemon-dialog { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .screen:has(.home-layout) { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 380px) {
+  .dex-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .center-team-grid { grid-template-columns: 1fr; }
+  .battle-combatant { grid-template-columns: 42px minmax(0, 1fr); gap: 7px; }
+  .battle-avatar { width: 42px; height: 42px; }
+  .hub-heading { flex-direction: column; }
+}
+
+@media (max-width: 1100px) and (max-height: 520px) and (orientation: landscape) {
+  .main-nav-button { min-height: 44px; flex-direction: row; gap: 6px; }
+  .main-nav-icon { font-size: 18px; }
+  .screen:has(.game-navigation) { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .screen:has(.home-layout) { padding-top: 12px; }
+  .home-layout:has(.hero) { gap: clamp(12px, 4vh, 24px); }
+  .wild-battle .battle-field { height: clamp(210px, 58svh, 270px); }
+}
+
+@media (pointer: coarse) {
+  .main-subnav-button,
+  .map-option,
+  .battle-action-button,
+  .battle-menu-item,
+  .switch-pokemon-choice,
+  .team-slot-actions button,
+  .pokemon-row-actions button,
+  .pagination button {
+    min-height: 44px;
+  }
+}
+
+@media (hover: none) {
+  .menu-button:hover,
+  .primary-button:hover,
+  .secondary-button:hover,
+  .dashboard-link:hover,
+  .main-nav-button:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pokemon-health-track i,
+  .battle-health i,
+  .battle-hp-track i { transition: none; }
 }
