@@ -37,7 +37,8 @@ jobs:
           npm ci
           node --check app.js
           node --check game-rules.js
-          node --test test/game-rules.test.js
+          node --check game-trainers.js
+          node --test test/game-rules.test.js test/game-trainers.test.js
           npm run build:web
 
       - name: Configure GitHub Pages

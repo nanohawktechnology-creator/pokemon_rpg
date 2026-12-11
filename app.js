@@ -25,28 +25,12 @@ const REGION_MAPS = [
   { generation: 8, region: "Galar", group: "Plus", subtitle: "Galar region", locations: ["Postwick", "Glimwood Tangle", "Ballonlea", "Slumbering Weald", "Energy Plant"] },
   { generation: 9, region: "Paldea", group: "Plus", subtitle: "Paldea region", locations: ["Los Platos", "Casseroya Lake", "Glaseado Mountain", "Area Zero", "Great Crater"] }
 ];
-const GENERATION_CHALLENGES = [
-  { generation: 1, region: "Kanto", challengeLabel: "Gyms", leaders: [["Brock", "Rock"], ["Misty", "Water"], ["Lt. Surge", "Electric"], ["Erika", "Grass"], ["Koga", "Poison"], ["Sabrina", "Psychic"], ["Blaine", "Fire"], ["Giovanni", "Ground"]] },
-  { generation: 2, region: "Johto", challengeLabel: "Gyms", leaders: [["Falkner", "Flying"], ["Bugsy", "Bug"], ["Whitney", "Normal"], ["Morty", "Ghost"], ["Chuck", "Fighting"], ["Jasmine", "Steel"], ["Pryce", "Ice"], ["Clair", "Dragon"]] },
-  { generation: 3, region: "Hoenn", challengeLabel: "Gyms", leaders: [["Roxanne", "Rock"], ["Brawly", "Fighting"], ["Wattson", "Electric"], ["Flannery", "Fire"], ["Norman", "Normal"], ["Winona", "Flying"], ["Tate & Liza", "Psychic"], ["Juan", "Water"]] },
-  { generation: 4, region: "Sinnoh", challengeLabel: "Gyms", leaders: [["Roark", "Rock"], ["Gardenia", "Grass"], ["Maylene", "Fighting"], ["Crasher Wake", "Water"], ["Fantina", "Ghost"], ["Byron", "Steel"], ["Candice", "Ice"], ["Volkner", "Electric"]] },
-  { generation: 5, region: "Unova", challengeLabel: "Gyms", leaders: [["Cilan", "Grass"], ["Lenora", "Normal"], ["Burgh", "Bug"], ["Elesa", "Electric"], ["Clay", "Ground"], ["Skyla", "Flying"], ["Brycen", "Ice"], ["Drayden", "Dragon"]] },
-  { generation: 6, region: "Kalos", challengeLabel: "Gyms", leaders: [["Viola", "Bug"], ["Grant", "Rock"], ["Korrina", "Fighting"], ["Ramos", "Grass"], ["Clemont", "Electric"], ["Valerie", "Fairy"], ["Olympia", "Psychic"], ["Wulfric", "Ice"]] },
-  { generation: 7, region: "Alola", challengeLabel: "Island Trials", leaders: [["Ilima", "Normal"], ["Lana", "Water"], ["Kiawe", "Fire"], ["Mallow", "Grass"], ["Sophocles", "Electric"], ["Acerola", "Ghost"], ["Mina", "Fairy"], ["Hapu", "Ground"]] },
-  { generation: 8, region: "Galar", challengeLabel: "Gyms", leaders: [["Milo", "Grass"], ["Nessa", "Water"], ["Kabu", "Fire"], ["Bea", "Fighting"], ["Opal", "Fairy"], ["Gordie", "Rock"], ["Piers", "Dark"], ["Raihan", "Dragon"]] },
-  { generation: 9, region: "Paldea", challengeLabel: "Gyms", leaders: [["Katy", "Bug"], ["Brassius", "Grass"], ["Iono", "Electric"], ["Kofu", "Water"], ["Larry", "Normal"], ["Ryme", "Ghost"], ["Tulip", "Psychic"], ["Grusha", "Ice"]] }
-];
-const GYM_ROSTERS = {
-  1: [["Geodude", "Onix"], ["Staryu", "Starmie"], ["Voltorb", "Pikachu", "Raichu"], ["Victreebel", "Tangela", "Vileplume"], ["Koffing", "Weezing", "Muk"], ["Kadabra", "Mr. Mime", "Alakazam"], ["Growlithe", "Ponyta", "Rapidash"], ["Rhyhorn", "Dugtrio", "Nidoking"]],
-  2: [["Pidgey", "Pidgeotto"], ["Metapod", "Kakuna", "Scyther"], ["Clefairy", "Miltank"], ["Gastly", "Haunter", "Gengar"], ["Primeape", "Poliwrath"], ["Magnemite", "Magneton", "Steelix"], ["Seel", "Delibird", "Piloswine"], ["Dragonair", "Kingdra"]],
-  3: [["Geodude", "Nosepass"], ["Machop", "Makuhita", "Hariyama"], ["Magnemite", "Voltorb", "Magneton"], ["Slugma", "Numel", "Torkoal"], ["Slaking", "Vigoroth"], ["Swablu", "Altaria"], ["Claydol", "Xatu", "Solrock", "Lunatone"], ["Luvdisc", "Whiscash", "Milotic"]],
-  4: [["Geodude", "Onix", "Cranidos"], ["Cherrim", "Roserade", "Torterra"], ["Meditite", "Machoke", "Lucario"], ["Gyarados", "Quagsire", "Floatzel"], ["Duskull", "Haunter", "Mismagius"], ["Bronzor", "Steelix", "Bastiodon"], ["Sneasel", "Piloswine", "Abomasnow", "Froslass"], ["Luxray", "Jolteon", "Electivire"]],
-  5: [["Pansage", "Lilligant"], ["Herdier", "Watchog", "Stoutland"], ["Dwebble", "Leavanny"], ["Emolga", "Zebstrika"], ["Drilbur", "Sandile", "Excadrill"], ["Swoobat", "Swanna", "Unfezant"], ["Vanillish", "Cryogonal", "Beartic"], ["Druddigon", "Flygon", "Haxorus"]],
-  6: [["Surskit", "Vivillon"], ["Amaura", "Tyrunt"], ["Mienfoo", "Machoke", "Lucario"], ["Weepinbell", "Gogoat", "Jumpluff"], ["Emolga", "Magneton", "Heliolisk"], ["Mr. Mime", "Sylveon"], ["Sigilyph", "Solrock", "Meowstic"], ["Abomasnow", "Cryogonal", "Avalugg"]],
-  7: [["Smeargle", "Yungoos", "Komala"], ["Araquanid", "Lanturn", "Wishiwashi"], ["Alolan Marowak", "Salazzle", "Turtonator"], ["Trevenant", "Shiinotic", "Tsareena"], ["Togedemaru", "Charjabug", "Vikavolt"], ["Palossand", "Shiinotic", "Banette"], ["Ribombee", "Comfey"], ["Mudsdale", "Golurk", "Gigalith"]],
-  8: [["Gossifleur", "Eldegoss"], ["Goldeen", "Arrokuda", "Drednaw"], ["Ninetales", "Arcanine", "Centiskorch"], ["Machop", "Gurdurr", "Falinks"], ["Galarian Weezing", "Mawile", "Togekiss"], ["Carkol", "Barbaracle", "Stonjourner"], ["Scrafty", "Malamar", "Obstagoon"], ["Gigalith", "Sandaconda", "Duraludon"]],
-  9: [["Nymble", "Lokix", "Tarountula"], ["Smoliv", "Arboliva", "Sudowoodo"], ["Wattrel", "Luxio", "Bellibolt"], ["Veluza", "Wugtrio", "Crabominable"], ["Komala", "Dudunsparce", "Staraptor"], ["Mimikyu", "Banette", "Houndstone"], ["Farigiraf", "Gardevoir", "Espathra"], ["Cetitan", "Frosmoth", "Beartic"]]
-};
+const GENERATION_CHALLENGES = REGION_MAPS.map((region, index) => ({
+  generation: region.generation,
+  region: region.region,
+  challengeLabel: "Gyms",
+  leaders: GameTrainerData.generations[index].map(({ name, type }) => [name, type])
+}));
 const LEGACY_MAP_NAMES = {
   Forest: "Forest Map",
   Fire: "Fire Map",
@@ -195,6 +179,60 @@ const COIN_PACKAGES = [
   { name: "Package 3", coins: 1000000 },
   { name: "Package 4", coins: 10000000 }
 ];
+const BADGE_MOTIFS = [
+  '<circle cx="24" cy="24" r="6"/>',
+  '<path d="M24 15 33 24 24 33 15 24Z"/>',
+  '<path d="m24 13 3.2 7 7.6.8-5.7 5.2 1.6 7.5-6.7-3.8-6.7 3.8 1.6-7.5-5.7-5.2 7.6-.8Z"/>',
+  '<path d="M17 17h14v14H17z"/><path d="M20 24h8"/>',
+  '<path d="m24 14 8 5v10l-8 5-8-5V19z"/><circle cx="24" cy="24" r="3"/>',
+  '<path d="M24 14v20M14 24h20M17 17l14 14m0-14L17 31"/>',
+  '<path d="M24 14c5 5 8 8 8 12a8 8 0 1 1-16 0c0-4 3-7 8-12Z"/>',
+  '<path d="M16 28c4-1 6-4 8-11 2 7 4 10 8 11-4 1-6 3-8 7-2-4-4-6-8-7Z"/>'
+];
+
+function renderTrainerPortrait(generation, index, name) {
+  const hue = (generation * 37 + index * 43) % 360;
+  const initial = escapeHTML(name.trim().charAt(0).toUpperCase());
+  return `<svg class="trainer-portrait-art" viewBox="0 0 64 64" role="img" aria-label="${escapeHTML(name)} portrait">
+    <rect x="2" y="2" width="60" height="60" rx="20" fill="hsl(${hue} 48% 24%)"/>
+    <path d="M10 60c2-13 9-20 22-20s20 7 22 20" fill="hsl(${hue} 55% 48%)"/>
+    <circle cx="32" cy="26" r="14" fill="#f1c7a5"/>
+    <path d="M18 25c0-12 6-18 15-18 8 0 14 7 14 17-5-2-9-5-12-10-3 6-9 10-17 11Z" fill="hsl(${hue} 32% 16%)"/>
+    <text x="32" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#2b3445">${initial}</text>
+  </svg>`;
+}
+
+function renderBadgeArtwork(generation, index, earned = false) {
+  const hue = (generation * 31 + index * 41) % 360;
+  const motif = BADGE_MOTIFS[index % BADGE_MOTIFS.length];
+  return `<svg class="badge-art${earned ? " is-earned" : ""}" viewBox="0 0 48 48" role="img" aria-label="${earned ? "Earned" : "Locked"} original badge ${index + 1}">
+    <path class="badge-shell" d="m24 3 19 11v20L24 45 5 34V14Z" fill="hsl(${hue} 68% 48%)"/>
+    <path d="m24 8 14 8v15l-14 9-14-9V16Z" fill="hsl(${hue} 68% 30%)"/>
+    <g class="badge-motif" fill="none" stroke="#fff1cb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">${motif}</g>
+  </svg>`;
+}
+
+function renderItemIcon(item) {
+  const hue = [...item.id].reduce((sum, character) => sum + character.charCodeAt(0), 0) % 360;
+  const icon = item.category === "capture"
+    ? '<path d="M14 24 24 13l10 11-10 11Z"/><path d="M19 24h10"/>'
+    : item.category === "healing"
+      ? '<path d="M20 12h8v6l7 6v12H13V24l7-6Z"/><path d="M18 28h12M24 22v12"/>'
+      : item.category === "training"
+        ? '<path d="m24 11 4 9 10 1-7.5 6.5 2.5 10L24 32l-9 5 2.5-10L10 21l10-1Z"/>'
+        : '<path d="m24 9 12 8v14l-12 8-12-8V17Z"/><path d="m24 9 0 30m12-22-24 14"/>'
+  return `<svg class="item-art" viewBox="0 0 48 48" aria-hidden="true">
+    <circle cx="24" cy="24" r="21" fill="hsl(${hue} 45% 21%)"/>
+    <g fill="none" stroke="hsl(${hue} 82% 72%)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
+  </svg>`;
+}
+
+function itemEffectSummary(item) {
+  if (item.category === "capture") return `Base catch chance: ${Math.round(item.catchRate * 100)}%`;
+  if (item.category === "healing") return `Restores ${item.heal} HP`;
+  if (item.category === "training") return "Raises one Pokémon by one level";
+  return item.category === "evolution" ? "Evolution material" : "Adventure supply";
+}
 
 const screen = document.querySelector("#screen");
 document.querySelector(".brand").addEventListener("click", (event) => {
@@ -709,18 +747,19 @@ function slugPokemonName(name) {
 async function loadGymRoster(generation, challengeIndex) {
   const cacheKey = `${generation}-${challengeIndex}`;
   if (gymRosterCache.has(cacheKey)) return gymRosterCache.get(cacheKey);
-  const names = GYM_ROSTERS[generation]?.[challengeIndex] || [];
-  const request = Promise.all(names.map(async (name) => {
-    try {
-      const response = await fetch(`${POKEMON_API}/pokemon/${encodeURIComponent(slugPokemonName(name))}`);
-      if (!response.ok) throw new Error(`Could not load ${name}`);
-      const pokemon = await response.json();
-      const baseStats = Object.fromEntries(pokemon.stats.map((stat) => [stat.stat.name, stat.base_stat]));
+  const trainer = GENERATION_CHALLENGES[generation - 1]?.leaders[challengeIndex];
+  if (!trainer) throw new Error(`No original trainer is defined for generation ${generation}, challenge ${challengeIndex + 1}.`);
+
+  const request = loadAllPokemonSpecies().then((species) => {
+    const { team } = GameTrainerData.createTeam(species, generation, challengeIndex);
+    return team.map((entry) => {
+      const baseStats = entry.base_stats || {};
       return {
-        name,
-        id: pokemon.id,
-        image: pokemon.sprites.front_default,
-        types: pokemon.types.map((entry) => entry.type.name),
+        name: formatPokemonName(entry.name),
+        id: entry.id,
+        image: entry.image_file || "",
+        types: entry.types,
+        level,
         stats: {
           hp: baseStats.hp,
           attack: baseStats.attack,
@@ -730,12 +769,17 @@ async function loadGymRoster(generation, challengeIndex) {
           speed: baseStats.speed
         }
       };
-    } catch (error) {
-      return { name, types: [], stats: null };
-    }
-  }));
+    });
+  }).catch((error) => {
+    gymRosterCache.delete(cacheKey);
+    throw error;
+  });
   gymRosterCache.set(cacheKey, request);
   return request;
+}
+
+function gymOpponentLevel(generation, challengeIndex) {
+  return Math.max(8, Math.floor(gymPower(generation, challengeIndex) / 2));
 }
 
 function renderGymPanel(profile) {
@@ -743,17 +787,16 @@ function renderGymPanel(profile) {
   const badges = profile.gymBadges[region.generation] || [];
   const pokemonCount = uniquePokemonCount(profile);
   const collectionGoal = generationCollectionGoal(region.generation);
-  const isTrialRegion = region.challengeLabel === "Island Trials";
-  const progressName = isTrialRegion ? "trials cleared" : "badges earned";
+  const progressName = "badges earned";
   const challenges = region.leaders.map(([leader, type], index) => {
     const earned = badges.includes(index);
     const available = !earned && index === badges.length;
     const status = earned ? "Complete" : available ? "Challenge" : "Locked";
     return `<article class="game-card gym-card" data-gym-card data-generation="${region.generation}" data-challenge-index="${index}">
-      <span class="game-card-icon" aria-hidden="true">${earned ? "🏅" : "🏟️"}</span>
+      <div class="gym-card-art">${renderTrainerPortrait(region.generation, index, leader)}${renderBadgeArtwork(region.generation, index, earned)}</div>
       <h3>${index + 1}. ${escapeHTML(leader)}</h3>
-      <p>${escapeHTML(leader)} leads this ${isTrialRegion ? "island trial" : "gym"} with a focus on ${escapeHTML(type)}-type Pokemon.</p>
-      <p>${isTrialRegion ? "Island trial" : "Gym"} · ${escapeHTML(type)} type · Leader portrait and team levels are not included in saved game data.</p>
+      <p>${escapeHTML(leader)} leads this gym with a focus on ${escapeHTML(type)}-type Pokémon.</p>
+      <p>Original circuit trainer · Team level ${gymOpponentLevel(region.generation, index)}</p>
       <p>Recommended team power: ${gymPower(region.generation, index)}</p>
       <div class="gym-roster" aria-live="polite"><span class="gym-roster-loading">Loading Pokemon and base stats...</span></div>
       <button class="secondary-button" data-action="challenge-gym" data-generation="${region.generation}" data-challenge-index="${index}"${available ? "" : " disabled"}>${status}</button>
@@ -769,7 +812,7 @@ function renderGymPanel(profile) {
     <p class="helper-text">${nextRequirement}</p>
   </section>
   <div class="game-cards gym-grid">${challenges}</div>
-  <p class="source-reference">Leader and Pokemon reference: <a href="https://bulbapedia.bulbagarden.net/wiki/Pokemon_Gyms" target="_blank" rel="noopener noreferrer">Bulbapedia · Pokémon Gyms</a>. Live base stats are supplied by PokeAPI.</p>`;
+  <p class="source-reference">Trainer identities and badge artwork are original. Teams are generated from the local Pokédex and do not copy source-game rosters.</p>`;
 }
 
 function renderTrainerBattle(profile) {
@@ -809,7 +852,9 @@ function renderTrainerBattle(profile) {
     return [{ pokemon: profile.caught[index], index }];
   });
   return `<section class="battle-arena ${battle.status}">
-    <div class="battle-topline"><span class="eyebrow">${battle.isGym ? `${escapeHTML(battle.leader)} · Gym battle` : `Trainer ${battle.tier || 1}`}</span><span class="stat-chip">Turn ${battle.turn}</span></div>
+    <div class="battle-topline">${battle.isGym
+      ? `<span class="trainer-nameplate">${renderTrainerPortrait(battle.generation, battle.challengeIndex, battle.leader)}<span><b>${escapeHTML(battle.leader)}</b><small>Original gym trainer · ${escapeHTML(battle.generation ? GENERATION_CHALLENGES[battle.generation - 1].region : "")}</small></span></span>`
+      : `<span class="eyebrow">Trainer ${battle.tier || 1}</span>`}<span class="stat-chip">Turn ${battle.turn}</span></div>
     <div class="battle-combatants">
       <article class="battle-combatant player">
         <span class="battle-avatar"><img class="trainer-battle-art player-battle-art" src="${battlePokemonArtwork(profile.caught[battle.player.caughtIndex]) || "icons/pokeball-classic-64.png"}" alt="${escapeHTML(battle.player.name)}" onerror="this.src='icons/pokeball-classic-64.png'"></span>
@@ -1528,9 +1573,12 @@ async function loadAllPokemonSpecies() {
       const entries = result.map((entry) => ({
         id: Number(entry.serial),
         name: entry.slug,
+        generation: Number(entry.generation),
         types: Array.isArray(entry.types)
           ? entry.types.filter((type) => typeof type === "string").map((type) => type.toLowerCase())
-          : []
+          : [],
+        base_stats: entry.base_stats && typeof entry.base_stats === "object" ? entry.base_stats : {},
+        image_file: typeof entry.image_file === "string" ? entry.image_file : ""
       })).filter((entry) => Number.isInteger(entry.id) && entry.id >= 1 &&
         entry.id <= MAX_POKEMON_ID && typeof entry.name === "string");
       if (entries.length !== MAX_POKEMON_ID) throw new Error("The complete Pokedex could not be loaded.");
@@ -1878,8 +1926,8 @@ function renderShopPanel(profile, premium = false) {
       <button class="text-button" data-action="trainer-tab" data-tab="bag">Open Bag</button>
     </div>
     <div class="shop-item-list">${items.map((item, index) => `<article class="shop-item">
-      <span class="shop-item-icon" aria-hidden="true">${item.category === "capture" ? "🔴" : item.category === "healing" ? "🧪" : item.category === "training" ? "🍬" : "💎"}</span>
-      <div class="shop-item-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(SHOP_ITEM_DESCRIPTIONS[item.id] || "An item for your adventure.")}</span><small>Owned: ${profile.inventory[item.id] || 0}</small></div>
+      <span class="shop-item-icon">${renderItemIcon(item)}</span>
+      <div class="shop-item-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(SHOP_ITEM_DESCRIPTIONS[item.id] || "An item for your adventure.")}</span><small>${escapeHTML(itemEffectSummary(item))} · Owned: ${profile.inventory[item.id] || 0}</small></div>
       <div class="shop-item-actions"><label>Qty <input class="quantity-input" type="number" min="1" max="99" value="1" data-quantity-for="${item.id}" aria-label="Quantity of ${escapeHTML(item.name)}"></label><span>${item.price.toLocaleString()} coins each</span><button class="secondary-button" data-action="buy-item" data-item="${item.id}" data-offer="${index}"${profile.coins < item.price ? " disabled" : ""}>Buy</button></div>
     </article>`).join("")}</div>
     ${profile.coinTransactions?.length ? `<details class="transaction-history"><summary>Transaction history (${profile.coinTransactions.length})</summary><ol>${profile.coinTransactions.slice(-20).reverse().map((entry) => `<li><span>${escapeHTML(entry.reason)}</span><strong class="${entry.amount < 0 ? "spent" : "earned"}">${entry.amount > 0 ? "+" : ""}${entry.amount.toLocaleString()}</strong><time>${escapeHTML(new Date(entry.timestamp).toLocaleString())}</time></li>`).join("")}</ol></details>` : `<p class="helper-text">Your coin transactions will appear here.</p>`}
@@ -1890,7 +1938,11 @@ function renderBagPanel(profile) {
   const items = SHOP_ITEMS.filter((item) => profile.inventory[item.id] > 0);
   return `<section class="panel shop-panel">
     <div class="shop-heading"><div><span class="eyebrow">Your supplies</span><h2>Bag</h2></div><span class="coin-balance">🪙 ${profile.coins} coins</span></div>
-    ${items.length ? `<div class="shop-item-list">${items.map((item) => `<article class="shop-item"><div><strong>${escapeHTML(item.name)}</strong><span>${item.category === "evolution" ? "Evolution item" : item.category === "training" ? "Training item" : item.category === "healing" ? "Healing item" : "Capture item"}</span></div><strong class="item-quantity">× ${profile.inventory[item.id]}</strong>${item.category === "healing" ? `<button class="secondary-button" data-action="use-healing-item" data-item="${item.id}">Use</button>` : ""}</article>`).join("")}</div>` : `<div class="empty-state">Your bag is empty. Visit the Poké Mart to stock up.</div>`}
+    ${items.length ? `<div class="shop-item-list">${items.map((item) => `<article class="shop-item">
+      <span class="shop-item-icon">${renderItemIcon(item)}</span>
+      <div class="shop-item-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(itemEffectSummary(item))}</span></div>
+      <strong class="item-quantity">× ${profile.inventory[item.id]}</strong>${item.category === "healing" ? `<button class="secondary-button" data-action="use-healing-item" data-item="${item.id}">Use</button>` : ""}
+    </article>`).join("")}</div>` : `<div class="empty-state">Your bag is empty. Visit the Poké Mart to stock up.</div>`}
   </section>`;
 }
 
@@ -2044,14 +2096,21 @@ async function hydrateGymRosters(generation) {
   const cards = screen.querySelectorAll("[data-gym-card]");
   await Promise.all([...cards].map(async (card) => {
     const challengeIndex = Number(card.dataset.challengeIndex);
-    const roster = await loadGymRoster(generation, challengeIndex);
     const rosterElement = card.querySelector(".gym-roster");
     if (!rosterElement) return;
+    let roster;
+    try {
+      roster = await loadGymRoster(generation, challengeIndex);
+    } catch (error) {
+      console.error("Could not load original trainer team.", error);
+      rosterElement.innerHTML = '<span class="gym-stat-unavailable">Trainer team data is unavailable.</span>';
+      return;
+    }
     rosterElement.innerHTML = roster.map((pokemon) => {
       if (!pokemon.stats) return `<div class="gym-pokemon"><strong>${escapeHTML(pokemon.name)}</strong><span class="gym-stat-unavailable">Stats unavailable</span></div>`;
       const stats = pokemon.stats;
       return `<div class="gym-pokemon">
-        <div class="gym-pokemon-heading">${pokemon.image ? `<img src="${escapeHTML(pokemon.image)}" alt="${escapeHTML(pokemon.name)}" loading="lazy">` : ""}<strong>${escapeHTML(pokemon.name)}</strong><span>${pokemon.types.map((type) => escapeHTML(type)).join(" / ")} · Lv. not recorded</span></div>
+        <div class="gym-pokemon-heading">${pokemon.image ? `<img src="${escapeHTML(pokemon.image)}" alt="${escapeHTML(pokemon.name)}" loading="lazy">` : ""}<strong>${escapeHTML(pokemon.name)}</strong><span>${pokemon.types.map((type) => escapeHTML(type)).join(" / ")} · Lv. ${pokemon.level}</span></div>
         <div class="gym-stats"><span>HP ${stats.hp}</span><span>Atk ${stats.attack}</span><span>Def ${stats.defense}</span><span>SpA ${stats.spAtk}</span><span>SpD ${stats.spDef}</span><span>Spe ${stats.speed}</span></div>
       </div>`;
     }).join("");
@@ -2435,14 +2494,19 @@ screen.addEventListener("click", async (event) => {
         break;
       }
       const leader = region.leaders[challengeIndex][0];
-      const opponentName = GYM_ROSTERS[generation]?.[challengeIndex]?.[0];
-      if (!opponentName) {
-        showNotice("Gym team data is not available for this challenge.");
+      let roster;
+      try {
+        roster = await loadGymRoster(generation, challengeIndex);
+      } catch (error) {
+        console.error("Could not prepare original gym team.", error);
+        showNotice("This gym team's local data couldn't be loaded.");
         break;
       }
-      const opponentLevel = Math.max(8, Math.floor(requiredPower / 2));
+      if (activeProfileId !== profile.id || !roster.length) break;
+      const opponentTeam = roster.map((pokemon) => pokemon.name);
+      const opponentName = opponentTeam[0];
+      const opponentLevel = roster[0].level;
       const opponentMaxHp = opponentLevel * 4;
-      const opponentTeam = GYM_ROSTERS[generation][challengeIndex];
       trainerBattle = {
         profileId: profile.id,
         isGym: true,
