@@ -726,6 +726,169 @@ body {
   .dex-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
+.hub-layout { display: block; min-height: 0; }
+.hub-sidebar { display: none; }
+.game-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 0 -16px 18px;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid #08799f;
+  background: #08addd;
+  box-shadow: 0 5px 16px #08283c30;
+}
+.main-navigation {
+  width: min(100%, 900px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 auto;
+}
+.main-nav-button {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: #05374d;
+  font: 700 15px "Space Grotesk", sans-serif;
+  cursor: pointer;
+  transition: background .16s ease, transform .16s ease;
+}
+.main-nav-button:hover { transform: translateY(-2px); background: #ffffff35; }
+.main-nav-button.active { border-color: #ffffff80; background: #057da8; color: #fff; box-shadow: inset 0 0 0 1px #ffffff20; }
+.main-nav-icon { font-size: 27px; line-height: 1; }
+.main-subnavigation {
+  width: min(100%, 1120px);
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 7px auto 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.main-subnav-button {
+  min-height: 36px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: #06394f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.main-subnav-button:hover, .main-subnav-button.active { border-color: #ffffff70; background: #ffffff3d; color: #fff; }
+.main-subnav-button span { font-size: 15px; }
+.hub-main { padding: 10px 0; }
+.view-dashboard .game-navigation { margin-bottom: 10px; }
+
+.trainer-tier-grid, .coin-package-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.trainer-tier-card .helper-text { margin: 0; }
+.coin-package-card { padding: 18px; border: 1px solid #30415b; border-radius: 12px; background: #17243a; }
+.coin-package-card h3 { margin: 8px 0; }
+.coin-package-card > strong { color: var(--gold); }
+.coin-package-card .secondary-button { width: 100%; }
+.shop-economy-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: -4px 0 14px; color: #cad7e9; font-size: 12px; }
+.shop-economy-summary .text-button { margin-left: auto; }
+.shop-item { justify-content: flex-start; }
+.shop-item-icon { width: 35px; flex: 0 0 35px; font-size: 24px; text-align: center; }
+.shop-item-copy { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.shop-item-copy span, .shop-item-copy small { color: #4a5967; font-size: 11px; line-height: 1.4; }
+.shop-item-actions { flex-wrap: wrap; justify-content: flex-end; }
+.shop-item-actions label { display: flex; align-items: center; gap: 4px; color: #354c58; font-size: 11px; }
+.quantity-input { width: 54px; min-height: 34px; padding: 0 5px; border: 1px solid #87979c; border-radius: 6px; background: #fff; color: #171717; }
+.transaction-history { margin-top: 16px; border-top: 1px solid #71838a; padding-top: 12px; color: #1d3139; }
+.transaction-history summary { cursor: pointer; font-weight: 700; }
+.transaction-history ol { display: grid; gap: 7px; padding-left: 20px; }
+.transaction-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; font-size: 12px; }
+.transaction-history li time { grid-column: 1 / -1; color: #52646c; font-size: 10px; }
+.transaction-history .earned { color: #14733f; }
+.transaction-history .spent { color: #ad3636; }
+.trainer-profile-panel h3 { margin: 20px 0 8px; }
+.profile-summary { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.profile-summary h2 { margin: 4px 0; }
+.profile-summary > div > span:last-child { color: var(--muted); font-size: 12px; }
+.profile-level { margin: 18px 0; }
+.profile-level > div:first-child { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 7px; }
+.profile-level > div:first-child span { color: var(--muted); font-size: 12px; }
+.progress-track { height: 10px; overflow: hidden; border-radius: 10px; background: #0e1727; }
+.progress-track i { display: block; height: 100%; border-radius: inherit; background: #08addd; transition: width .3s ease; }
+.profile-team-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.profile-team-preview > div { display: flex; align-items: center; gap: 7px; padding: 7px; border: 1px solid #30415b; border-radius: 8px; background: #142138; font-size: 11px; }
+.profile-team-preview img { width: 38px; height: 38px; object-fit: contain; }
+.center-team-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 16px; }
+.center-pokemon { display: flex; align-items: center; gap: 9px; padding: 9px; border: 1px solid #71838a; border-radius: 9px; background: #e2e3e4; color: #171717; }
+.center-pokemon > img { width: 54px; height: 54px; object-fit: contain; }
+.center-pokemon > div { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.center-pokemon span, .center-pokemon small { color: #425461; font-size: 10px; }
+.center-pokemon .progress-track { height: 7px; background: #b7c1c0; }
+.center-pokemon .progress-track i { background: #37ad69; }
+.trainer-battle-art { width: 46px; height: 46px; object-fit: contain; animation: battle-bob 1.8s ease-in-out infinite; }
+.opponent-battle-art { animation-delay: .35s; }
+@keyframes battle-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.collection-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.collection-filters .text-input { min-width: 0; }
+.collection-pokemon-art { width: 58px; height: 58px; flex: 0 0 58px; object-fit: contain; }
+.pokemon-row { min-width: 0; }
+.pokemon-row-actions { display: flex; flex-wrap: wrap; gap: 5px; }
+.pokemon-row-actions .secondary-button { min-height: 34px; padding: 0 9px; font-size: 11px; }
+.team-slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.team-slot { min-width: 0; min-height: 220px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; border: 1px solid #30415b; border-radius: 12px; background: #17243a; text-align: center; }
+.team-slot .collection-pokemon-art { width: 82px; height: 82px; }
+.team-slot > span:not(.team-slot-number) { color: var(--muted); font-size: 11px; }
+.team-slot-number { align-self: flex-start; color: var(--gold); font-size: 10px; font-weight: 700; }
+.empty-team-slot { justify-content: center; border-style: dashed; }
+.team-slot-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; margin-top: auto; }
+.team-slot-actions .secondary-button { min-height: 32px; padding: 0 8px; font-size: 10px; }
+.team-slot-actions .text-button { min-height: 32px; padding: 0 7px; }
+.owned-details { margin: 12px 0; }
+.owned-details h2 span { color: var(--muted); font-size: 14px; }
+.owned-details > p { line-height: 1.6; }
+.caught-marker { display: inline-block; margin-left: 3px; color: #15683d; font-size: 9px; font-style: normal; font-weight: 800; }
+.shiny-marker { margin-left: 3px; font-size: 10px; font-style: normal; }
+.dex-generation .type-badge { padding: 2px 4px; font-size: 7px; }
+.map-option-copy { min-width: 0; display: grid; gap: 3px; }
+.map-option-copy small { color: #425461; font-size: 10px; }
+
+@media (max-width: 720px) {
+  .game-navigation { margin: 0 -12px 14px; padding: 6px 10px 8px; }
+  .main-navigation { gap: 4px; }
+  .main-nav-button { min-height: 56px; flex-direction: column; gap: 3px; padding: 5px; font-size: 11px; }
+  .main-nav-icon { font-size: 24px; }
+  .main-subnavigation { justify-content: flex-start; }
+  .trainer-tier-grid, .coin-package-grid { grid-template-columns: 1fr; }
+  .team-slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 450px) {
+  .game-navigation { margin-right: -10px; margin-left: -10px; }
+  .main-nav-button { min-height: 52px; }
+  .main-nav-icon { font-size: 22px; }
+  .main-subnav-button { min-height: 34px; padding: 0 8px; font-size: 11px; }
+  .collection-filters { grid-template-columns: 1fr; }
+  .team-slot-grid { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .team-slot { min-height: 205px; padding: 8px; }
+  .team-slot-actions { gap: 2px; }
+  .shop-item { flex-wrap: wrap; }
+  .shop-item-copy { flex-basis: calc(100% - 50px); }
+  .shop-item-actions { width: 100%; justify-content: space-between; }
+  .profile-team-preview { grid-template-columns: 1fr; }
+  .center-team-grid { grid-template-columns: 1fr; }
+  .shop-economy-summary .text-button { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trainer-battle-art { animation: none; }
+}
+
 .hub-layout.view-dashboard .hub-heading { display: none; }
 .dashboard-home { display: grid; gap: 14px; }
 .dashboard-hero {
