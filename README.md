@@ -2,6 +2,10 @@
 
 Pokemon RPG is a small browser-based game prototype. Open `index.html` in a browser to play.
 
+## Play-test site
+
+Play the current `main` build at [pokemon_rpg on GitHub Pages](https://nanohawktechnology-creator.github.io/pokemon_rpg/). Game progress is saved in this browser.
+
 ## Features
 
 - Create a trainer profile and choose Bulbasaur, Charmander, or Squirtle.
