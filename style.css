@@ -1905,3 +1905,179 @@ body {
   .effectiveness-grid,
   .offensive-type { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+.battle-animation-active { overflow: hidden; }
+.battle-fx-layer {
+  --effect-color: #d8d4c8;
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.wild-battle { position: relative; }
+.battle-charge,
+.battle-projectile,
+.battle-impact {
+  position: absolute;
+  display: block;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.battle-charge {
+  top: 44%;
+  width: clamp(28px, 7vw, 70px);
+  height: clamp(28px, 7vw, 70px);
+  background: radial-gradient(circle, #fff 0 8%, var(--effect-color) 9% 28%, transparent 70%);
+  filter: blur(.2px) drop-shadow(0 0 14px var(--effect-color));
+  animation: battle-charge 320ms ease-out infinite alternate;
+}
+.battle-projectile {
+  top: 45%;
+  left: var(--projectile-start);
+  width: clamp(18px, 4vw, 42px);
+  height: clamp(18px, 4vw, 42px);
+  background:
+    radial-gradient(circle at 35% 35%, #fff 0 8%, var(--effect-color) 9% 42%, transparent 44%),
+    radial-gradient(ellipse, var(--effect-color) 0 20%, transparent 68%);
+  box-shadow: 0 0 18px 5px var(--effect-color);
+  animation: battle-projectile 260ms linear forwards;
+}
+.battle-projectile[data-category*="beam"],
+.battle-projectile[data-category*="stream"],
+.battle-projectile[data-category*="waterfall"],
+.battle-projectile[data-category*="slash"] {
+  width: clamp(90px, 24vw, 220px);
+  height: clamp(12px, 2.5vw, 24px);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #fff 18%, var(--effect-color) 48%, transparent);
+  filter: drop-shadow(0 0 9px var(--effect-color));
+}
+.battle-impact {
+  top: 45%;
+  width: clamp(52px, 13vw, 120px);
+  height: clamp(52px, 13vw, 120px);
+  background:
+    radial-gradient(circle, #fff 0 7%, var(--effect-color) 8% 24%, transparent 25%),
+    repeating-conic-gradient(from 10deg, var(--effect-color) 0 5deg, transparent 6deg 13deg);
+  filter: drop-shadow(0 0 16px var(--effect-color));
+  animation: battle-impact 480ms ease-out forwards;
+}
+.battle-damage-number,
+.battle-effectiveness-badge,
+.battle-critical-label {
+  position: absolute;
+  z-index: 35;
+  transform: translate(-50%, -50%);
+  text-shadow: 0 2px 8px #000;
+}
+.battle-damage-number {
+  top: 28%;
+  color: #fff;
+  font: 800 clamp(20px, 5vw, 34px) "Space Grotesk", sans-serif;
+  animation: battle-damage 850ms ease-out forwards;
+}
+.battle-effectiveness-badge {
+  top: 62%;
+  min-width: 104px;
+  padding: 5px 8px;
+  border: 1px solid #fff6;
+  border-radius: 999px;
+  background: #53637b;
+  color: #fff;
+  font-size: 11px;
+  text-align: center;
+  animation: battle-badge 1100ms ease-out forwards;
+}
+.battle-effectiveness-badge.super { background: #b44d4d; }
+.battle-effectiveness-badge.resisted { background: #4d8170; }
+.battle-critical-label {
+  top: 16%;
+  color: #ffe16a;
+  font-size: clamp(10px, 2.5vw, 15px);
+  letter-spacing: .08em;
+  animation: battle-badge 1000ms ease-out forwards;
+}
+.pokemon-prepare { animation: pokemon-prepare 420ms ease-in-out infinite alternate; }
+.pokemon-hit { animation: pokemon-hit 520ms ease-out !important; }
+.pokemon-hit-reduced { filter: brightness(1.35) !important; }
+.pokemon-faint { animation: pokemon-faint 700ms ease-in forwards !important; }
+.pokemon-switch { animation: pokemon-switch 480ms ease-in-out forwards !important; }
+.battle-screen-shake { animation: battle-shake 380ms ease-out; }
+.battle-critical-flash { box-shadow: inset 0 0 80px #ffe06a55; }
+.capture-success .wild-field-pokemon,
+.capture-success .battle-status-card.wild-status img {
+  animation: capture-success 700ms cubic-bezier(.2,.8,.2,1) forwards;
+}
+.capture-miss .wild-field-pokemon { animation: capture-miss 700ms ease-in-out; }
+
+@keyframes battle-charge {
+  from { transform: translate(-50%, -50%) scale(.55) rotate(-8deg); opacity: .55; }
+  to { transform: translate(-50%, -50%) scale(1.25) rotate(8deg); opacity: 1; }
+}
+@keyframes battle-projectile {
+  from { left: var(--projectile-start); transform: translate(-50%, -50%) scale(.5) rotate(0deg); }
+  to { left: var(--projectile-end); transform: translate(-50%, -50%) scale(1.15) rotate(540deg); }
+}
+@keyframes battle-impact {
+  0% { transform: translate(-50%, -50%) scale(.15) rotate(0deg); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.25) rotate(18deg); opacity: 0; }
+}
+@keyframes battle-damage {
+  0% { transform: translate(-50%, 20px) scale(.7); opacity: 0; }
+  20% { transform: translate(-50%, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(-50%, -48px) scale(.95); opacity: 0; }
+}
+@keyframes battle-badge {
+  0%, 10% { transform: translate(-50%, 8px) scale(.7); opacity: 0; }
+  25%, 75% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -8px) scale(.95); opacity: 0; }
+}
+@keyframes pokemon-prepare {
+  from { transform: translateX(0) scale(1); }
+  to { transform: translateX(8px) scale(1.05); filter: brightness(1.18); }
+}
+@keyframes pokemon-hit {
+  0%, 100% { transform: translateX(0) scale(1); filter: none; }
+  20% { transform: translateX(-10px) scale(.94); filter: brightness(2) saturate(.4); }
+  45% { transform: translateX(7px) scale(1.04); }
+  70% { transform: translateX(-4px) scale(.98); }
+}
+@keyframes pokemon-faint {
+  to { transform: translateY(90px) rotate(12deg) scale(.2); opacity: 0; filter: grayscale(.7); }
+}
+@keyframes pokemon-switch {
+  0% { transform: translateX(0) scale(1); }
+  45% { transform: translateX(-70px) scale(.5); opacity: 0; }
+  55% { transform: translateX(70px) scale(.5); opacity: 0; }
+  100% { transform: translateX(0) scale(1); opacity: 1; }
+}
+@keyframes battle-shake {
+  0%, 100% { transform: translate(0); }
+  20% { transform: translate(-7px, 3px); }
+  40% { transform: translate(6px, -3px); }
+  60% { transform: translate(-4px, 2px); }
+  80% { transform: translate(3px, 0); }
+}
+@keyframes capture-success {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.25) rotate(12deg); opacity: .8; }
+  100% { transform: scale(.05) translateY(80px); opacity: 0; }
+}
+@keyframes capture-miss {
+  20%, 60% { transform: translateX(-8px) rotate(-4deg); }
+  40%, 80% { transform: translateX(8px) rotate(4deg); }
+  100% { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-charge,
+  .battle-projectile,
+  .battle-impact,
+  .pokemon-prepare,
+  .pokemon-hit,
+  .pokemon-faint,
+  .pokemon-switch,
+  .battle-screen-shake { animation: none !important; }
+}

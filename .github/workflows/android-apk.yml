@@ -33,6 +33,7 @@ jobs:
           node --check game-rules.js
           node --check game-trainers.js
           node --check game-database.js
+          node --check battle-animations.js
           npm test
           npm run build:web
 

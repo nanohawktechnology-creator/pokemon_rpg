@@ -564,6 +564,7 @@ function renderProfiles(mode = "load") {
 
 function renderSettings() {
   const currentLanguage = localStorage.getItem(LANGUAGE_KEY) || "English";
+  const animationSettings = BattleAnimations.getSettings();
   screen.innerHTML = `
     <div class="page-layout">
       <div class="page-heading">
@@ -571,6 +572,21 @@ function renderSettings() {
         <button class="back-button" data-action="home">← Main menu</button>
       </div>
       <div class="panel">
+        <label class="setting-row" for="animation-speed">
+          <span class="setting-copy"><strong>Battle animation speed</strong><span>Adjust cinematic attack timing.</span></span>
+          <select class="language-select" id="animation-speed" aria-label="Battle animation speed">
+            <option value="slow"${animationSettings.speed === "slow" ? " selected" : ""}>Slow</option>
+            <option value="normal"${animationSettings.speed === "normal" ? " selected" : ""}>Normal</option>
+            <option value="fast"${animationSettings.speed === "fast" ? " selected" : ""}>Fast</option>
+          </select>
+        </label>
+        <label class="setting-row" for="reduced-motion">
+          <span class="setting-copy"><strong>Reduced battle motion</strong><span>Use subtle impacts instead of cinematic movement.</span></span>
+          <select class="language-select" id="reduced-motion" aria-label="Reduced battle motion">
+            <option value="false"${!animationSettings.reduced ? " selected" : ""}>Off</option>
+            <option value="true"${animationSettings.reduced ? " selected" : ""}>On</option>
+          </select>
+        </label>
         <label class="setting-row" for="language-select">
           <span class="setting-copy"><strong>Display language</strong><span>English is selected by default.</span></span>
           <select class="language-select" id="language-select" aria-label="Display language">
@@ -1023,7 +1039,6 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
     return;
   }
   if (trainerBattle !== battle || battle.status !== "active" || activeProfileId !== profile.id) return;
-  battle.resolvingTurn = false;
   if (selectedMoveName && typeof selectedMove === "object" && Array.isArray(activePokemon?.moves)) {
     const caught = profile.caught.map((pokemon, index) => index === battle.player.caughtIndex
       ? {
@@ -1046,8 +1061,17 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
   );
   const playerDamage = moveResult.damage;
   battle.lastMove = move.name || selectedMoveName || GameRules.basicMove.name;
+  await BattleAnimations.playAttack({
+    move,
+    result: moveResult,
+    attackerSide: "player",
+    targetSide: "opponent",
+    nextHP: Math.max(0, battle.opponent.hp - playerDamage),
+    maxHP: battle.opponent.maxHp
+  });
   battle.opponent.hp = Math.max(0, battle.opponent.hp - playerDamage);
   if (battle.opponent.hp === 0) {
+    await BattleAnimations.playFaint("opponent");
     if (battle.opponentIndex + 1 < battle.opponentTeam.length) {
       battle.opponentIndex += 1;
       const nextOpponent = battle.opponentRoster[battle.opponentIndex];
@@ -1119,8 +1143,17 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
     undefined
   );
   const opponentDamage = opponentResult.damage;
+  await BattleAnimations.playAttack({
+    move: opponentMove,
+    result: opponentResult,
+    attackerSide: "opponent",
+    targetSide: "player",
+    nextHP: Math.max(0, battle.player.hp - opponentDamage),
+    maxHP: battle.player.maxHp
+  });
   battle.player.hp = Math.max(0, battle.player.hp - opponentDamage);
   if (battle.player.hp === 0) {
+    await BattleAnimations.playFaint("player");
     const caught = profile.caught.map((pokemon, index) =>
       index === battle.player.caughtIndex ? { ...pokemon, hp: 0 } : pokemon
     );
@@ -1155,6 +1188,7 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
     battle.menu = "";
   }
   battle.turn += 1;
+  battle.resolvingTurn = false;
   renderGameHub("battles");
 }
 
@@ -2023,10 +2057,11 @@ function startWildBattle() {
   renderGameHub("maps");
 }
 
-function performWildAttack(profile, selectedMoveName = "") {
+async function performWildAttack(profile, selectedMoveName = "") {
   if (!wildBattle || wildBattle.profileId !== profile.id || wildBattle.status !== "active" ||
-    wildEncounter?.profileId !== profile.id) return;
+    wildEncounter?.profileId !== profile.id || wildBattle.resolvingTurn) return;
   const battle = wildBattle;
+  battle.resolvingTurn = true;
   const activePokemon = profile.caught[battle.player.caughtIndex];
   const selectedMove = selectedMoveName && Array.isArray(activePokemon?.moves)
     ? activePokemon.moves.find((move) => (typeof move === "string" ? move : move?.name) === selectedMoveName)
@@ -2061,8 +2096,18 @@ function performWildAttack(profile, selectedMoveName = "") {
     wildEncounter.id
   );
   const playerDamage = moveResult.damage;
+  await BattleAnimations.playAttack({
+    move,
+    result: moveResult,
+    attackerSide: "player",
+    targetSide: "opponent",
+    nextHP: Math.max(0, battle.opponent.hp - playerDamage),
+    maxHP: battle.opponent.maxHp
+  });
   battle.opponent.hp = Math.max(0, battle.opponent.hp - playerDamage);
   if (battle.opponent.hp === 0) {
+    await BattleAnimations.playFaint("opponent");
+    battle.resolvingTurn = false;
     battle.status = "won";
     battle.message = `${battle.player.name} defeated wild ${battle.opponent.name}${moveResult.critical ? " with a critical hit" : ""}! You can try to catch it now.`;
     const rewards = battleExperience(wildEncounter.level, "wild");
@@ -2090,6 +2135,14 @@ function performWildAttack(profile, selectedMoveName = "") {
     activePokemon?.id
   );
   const opponentDamage = opponentResult.damage;
+  await BattleAnimations.playAttack({
+    move: { ...GameRules.counterMove, type: wildEncounter.types[0] || "normal" },
+    result: opponentResult,
+    attackerSide: "opponent",
+    targetSide: "player",
+    nextHP: Math.max(0, battle.player.hp - opponentDamage),
+    maxHP: battle.player.maxHp
+  });
   battle.player.hp = Math.max(0, battle.player.hp - opponentDamage);
   const caught = profile.caught.map((pokemon, index) =>
     index === battle.player.caughtIndex ? { ...pokemon, hp: battle.player.hp } : pokemon
@@ -2097,6 +2150,8 @@ function performWildAttack(profile, selectedMoveName = "") {
   updateActiveProfile({ caught });
   battle.menu = "";
   if (battle.player.hp === 0) {
+    await BattleAnimations.playFaint("player");
+    battle.resolvingTurn = false;
     const hasAvailablePokemon = ableTeamMembers(profile, caught, battle.player.caughtIndex).length > 0;
     if (hasAvailablePokemon) {
       battle.status = "switch";
@@ -2119,6 +2174,7 @@ function performWildAttack(profile, selectedMoveName = "") {
     battle.message = `${playerText} ${opponentText}`;
   }
   battle.turn += 1;
+  battle.resolvingTurn = false;
   renderGameHub("maps");
 }
 
@@ -2853,6 +2909,7 @@ screen.addEventListener("click", async (event) => {
         !Number.isInteger(caughtIndex) || !pokemon || caughtIndex === wildBattle.player.caughtIndex ||
         !profile.team.includes(pokemon.name) || profile.caught.findIndex((member) => member.name === pokemon.name) !== caughtIndex ||
         pokemon.hp <= 0) break;
+      await BattleAnimations.playSwitch("player");
       wildBattle = {
         ...wildBattle,
         status: "active",
@@ -2938,6 +2995,7 @@ screen.addEventListener("click", async (event) => {
         const message = `${wildEncounter.name} broke free! Try again or leave it.`;
         wildEncounter = { ...wildEncounter, message };
         wildBattle = { ...wildBattle, menu: "", message };
+        await BattleAnimations.playCapture(false);
         renderGameHub("maps");
         break;
       }
@@ -2959,6 +3017,7 @@ screen.addEventListener("click", async (event) => {
         ...playerExpUpdate,
         ...(unlockedGeneration ? { unlockedGeneration } : {})
       });
+      await BattleAnimations.playCapture(true);
       wildEncounter = null;
       wildBattle = null;
       noPokemonFound = false;
@@ -3135,6 +3194,7 @@ screen.addEventListener("click", async (event) => {
         !profile.team.includes(pokemon.name) || pokemon.hp <= 0 ||
         (!trainerBattle.isGym && (pokemon.level < minimum || pokemon.level > maximum)) ||
         profile.caught.findIndex((member) => member.name === pokemon.name) !== index) break;
+      await BattleAnimations.playSwitch("player");
       trainerBattle = {
         ...trainerBattle,
         status: "active",
@@ -3368,13 +3428,20 @@ screen.addEventListener("input", (event) => {
 });
 
 screen.addEventListener("change", (event) => {
-  if (event.target.id !== "language-select") return;
-  try {
-    localStorage.setItem(LANGUAGE_KEY, event.target.value);
-    showNotice(`${event.target.value} saved as your preferred language. Game text is currently available in English.`, true);
-  } catch (error) {
-    console.error("Could not save language preference.", error);
-    showNotice("Your language preference could not be saved in this browser.");
+  if (event.target.id === "language-select") {
+    try {
+      localStorage.setItem(LANGUAGE_KEY, event.target.value);
+      showNotice(`${event.target.value} saved as your preferred language. Game text is currently available in English.`, true);
+    } catch (error) {
+      console.error("Could not save language preference.", error);
+      showNotice("Your language preference could not be saved in this browser.");
+    }
+  } else if (event.target.id === "animation-speed" || event.target.id === "reduced-motion") {
+    const speed = screen.querySelector("#animation-speed")?.value ||
+      BattleAnimations.getSettings().speed;
+    const reduced = screen.querySelector("#reduced-motion")?.value === "true";
+    BattleAnimations.setSettings(speed, reduced);
+    showNotice("Battle animation preferences saved.", true);
   }
 });
 
