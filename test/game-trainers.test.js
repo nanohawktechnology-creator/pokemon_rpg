@@ -25,24 +25,7 @@ test("gym data provides distinct typed challenge leaders for every generation", 
   }
 });
 
-test("gym teams are deterministic, complete, and have a battle level", () => {
-  const species = Array.from({ length: 12 }, (_, index) => ({
-    id: index + 1,
-    generation: index < 8 ? 1 : 2,
-    name: `creature-${index + 1}`,
-    types: [index % 2 ? "water" : "rock"]
-  }));
-  const first = generations.createTeam(species, 1, 0);
-  const second = generations.createTeam(species, 1, 0);
-
-  assert.deepEqual(first, second);
-  assert.equal(first.team.length, 5);
-  assert.ok(first.team.every((entry) => entry.level === 8));
-  assert.ok(first.team.some((entry) => entry.types.includes("rock")));
-  assert.equal(new Set(first.team.map((entry) => entry.id)).size, first.team.length);
-});
-
-test("all configured gym and equivalent teams can be generated from the local species data", () => {
+test("all configured Gym teams use existing Pokédex entries, configured aces, and required team sizes", () => {
   const species = pokedex.map((entry) => ({
     id: Number(entry.serial),
     name: entry.slug,
@@ -55,13 +38,20 @@ test("all configured gym and equivalent teams can be generated from the local sp
 
   for (let generation = 1; generation <= 9; generation += 1) {
     for (let index = 0; index < generations.generations[generation - 1].leaders.length; index += 1) {
-      const { team } = generations.createTeam(species, generation, index);
-      assert.equal(team.length, generation === 1 ? 5 : 4, `generation ${generation}, trainer ${index + 1}`);
-      assert.equal(new Set(team.map((entry) => entry.id)).size, team.length);
-      assert.ok(team.every((entry) => entry.level >= 8));
-      teamCount += 1;
+      const leader = generations.generations[generation - 1].leaders[index];
+      for (let configIndex = 0; configIndex < (leader.configurations?.length || 1); configIndex += 1) {
+        const { team, aceName } = generations.createTeam(species, generation, index, configIndex);
+        assert.equal(team.length, generation === 1 ? 5 : 4, `generation ${generation}, trainer ${leader.name}`);
+        assert.equal(new Set(team.map((entry) => entry.id)).size, team.length);
+        assert.ok(team.every((entry) => entry.level >= 8));
+        assert.equal(team.filter((entry) => entry.isAce).length, 1);
+        assert.ok(team.some((entry) => entry.battleName === aceName));
+        teamCount += 1;
+      }
     }
   }
 
-  assert.equal(teamCount, 75);
+  assert.ok(teamCount >= 75);
+  assert.throws(() => generations.createTeam([], 1, 0), /Pokédex entry is missing/);
+  assert.throws(() => generations.createTeam(species, 8, 3, 99), /Unknown Gym battle configuration/);
 });

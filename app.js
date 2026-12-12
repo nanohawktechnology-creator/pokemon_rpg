@@ -27,9 +27,9 @@ const REGION_MAPS = [
 ];
 const GENERATION_CHALLENGES = REGION_MAPS.map((region, index) => ({
   generation: region.generation,
-  region: region.region,
+  region: GameReferenceData.generations[String(region.generation)].region,
   challengeLabel: GameTrainerData.generations[index].challengeLabel,
-  league: GameTrainerData.generations[index].league,
+  league: GameReferenceData.generations[String(region.generation)].league,
   leaders: GameTrainerData.generations[index].leaders
 }));
 const LEGACY_MAP_NAMES = {
@@ -151,6 +151,8 @@ const SHOP_ITEMS = [
   { id: "link-cable", name: "Link Cable", price: 20000, tier: 2, category: "evolution" }
 ];
 const DEFAULT_INVENTORY = { "poke-ball": 5 };
+const canUseHealingItem = GameRules.canUseHealingItem;
+const applyHealingItem = GameRules.applyHealingItem;
 const SHOP_CATALOG_IDS = [
   "poke-ball", "great-ball", "ultra-ball", "master-ball", "premier-ball", "net-ball", "dive-ball",
   "nest-ball", "repeat-ball", "timer-ball", "dusk-ball", "quick-ball", "luxury-ball", "heal-ball",
@@ -215,15 +217,9 @@ const BADGE_MOTIFS = [
 ];
 
 function renderTrainerPortrait(generation, index, name) {
-  const hue = (generation * 37 + index * 43) % 360;
-  const initial = escapeHTML(name.trim().charAt(0).toUpperCase());
-  return `<svg class="trainer-portrait-art" viewBox="0 0 64 64" role="img" aria-label="${escapeHTML(name)} portrait">
-    <rect x="2" y="2" width="60" height="60" rx="20" fill="hsl(${hue} 48% 24%)"/>
-    <path d="M10 60c2-13 9-20 22-20s20 7 22 20" fill="hsl(${hue} 55% 48%)"/>
-    <circle cx="32" cy="26" r="14" fill="#f1c7a5"/>
-    <path d="M18 25c0-12 6-18 15-18 8 0 14 7 14 17-5-2-9-5-12-10-3 6-9 10-17 11Z" fill="hsl(${hue} 32% 16%)"/>
-    <text x="32" y="34" text-anchor="middle" font-size="12" font-weight="800" fill="#2b3445">${initial}</text>
-  </svg>`;
+  const trainer = GameTrainerData.generations[generation - 1]?.leaders[index];
+  const source = trainer?.image || `https://battlenest.jp/static/trainers-sd/${name.toLowerCase().replace(/[^a-z0-9]+/g, "")}.png`;
+  return `<img class="trainer-portrait-art" src="${escapeHTML(source)}" alt="${escapeHTML(name)} artwork" loading="lazy" onerror="this.hidden=true">`;
 }
 
 function renderBadgeArtwork(generation, index, earned = false) {
@@ -276,6 +272,7 @@ let activeTrainerTab = "profile";
 let battleTab = "gyms";
 let selectedGymGeneration = 1;
 let gymPreview = null;
+let pendingHealingItemId = "";
 let myPokemonPage = 0;
 let myPokemonSearch = "";
 let myPokemonGeneration = "";
@@ -465,6 +462,7 @@ function normalizePokemon(pokemon) {
     level,
     experience: Number.isInteger(pokemon.experience) ? Math.max(0, pokemon.experience) : 0,
     totalExperience: Number.isInteger(pokemon.totalExperience) ? Math.max(0, pokemon.totalExperience) : 0,
+    moves: Array.isArray(pokemon.moves) ? pokemon.moves.slice(0, 4) : [],
     hp: Math.round((oldHp / oldMaxHp) * maxHp),
     maxHp
   };
@@ -700,14 +698,19 @@ function resolveBattleMove(attacker, defender, move, attackerId, defenderId) {
   const defenderStats = battleStats(defender.name, defender.level, defenderId);
   const moveType = move.type || attackerStats.types[0] || "normal";
   const isSpecialMove = move.category === "special";
+  const attackTypes = Array.isArray(attacker.types) ? attacker.types : attackerStats.types;
+  const defenseTypes = Array.isArray(defender.types) ? defender.types : defenderStats.types;
   return GameRules.resolveMove(
     { ...move, type: moveType },
     {
       level: attacker.level,
       attack: isSpecialMove ? attackerStats.specialAttack : attackerStats.attack,
-      types: attackerStats.types
+      types: attackTypes
     },
-    { defense: isSpecialMove ? defenderStats.specialDefense : defenderStats.defense }
+    {
+      defense: isSpecialMove ? defenderStats.specialDefense : defenderStats.defense,
+      types: defenseTypes
+    }
   );
 }
 
@@ -754,8 +757,7 @@ function nextGenerationIfReady(profile, progress = {}) {
   const caught = progress.caught || profile.caught;
   const seenPokemon = progress.seenPokemon || profile.seenPokemon;
   const badges = gymBadges[generation] || [];
-  const requiredChallenges = GENERATION_CHALLENGES[generation - 1]?.leaders.length || 8;
-  if (generation >= 9 || badges.length < requiredChallenges ||
+  if (generation >= 9 || badges.length < 8 ||
     uniquePokemonCount({ caught, seenPokemon }) < generationCollectionGoal(generation)) {
     return null;
   }
@@ -776,22 +778,23 @@ function slugPokemonName(name) {
     .replace(/^-|-$/g, "");
 }
 
-async function loadGymRoster(generation, challengeIndex) {
-  const cacheKey = `${generation}-${challengeIndex}`;
+async function loadGymRoster(generation, challengeIndex, configurationIndex = 0) {
+  const cacheKey = `${generation}-${challengeIndex}-${configurationIndex}`;
   if (gymRosterCache.has(cacheKey)) return gymRosterCache.get(cacheKey);
   const trainer = GENERATION_CHALLENGES[generation - 1]?.leaders[challengeIndex];
   if (!trainer) throw new Error(`No original trainer is defined for generation ${generation}, challenge ${challengeIndex + 1}.`);
 
   const request = loadAllPokemonSpecies().then((species) => {
-    const { team } = GameTrainerData.createTeam(species, generation, challengeIndex);
+    const { team } = GameTrainerData.createTeam(species, generation, challengeIndex, configurationIndex);
     return team.map((entry) => {
       const baseStats = entry.base_stats || {};
       return {
-        name: formatPokemonName(entry.name),
+        name: entry.battleName || formatPokemonName(entry.name),
         id: entry.id,
         image: entry.image_file || "",
         types: entry.types,
         level: entry.level,
+        isAce: entry.isAce,
         stats: {
           hp: baseStats.hp,
           attack: baseStats.attack,
@@ -821,37 +824,37 @@ function renderGymPanel(profile) {
   const badges = profile.gymBadges[region.generation] || [];
   const pokemonCount = uniquePokemonCount(profile);
   const collectionGoal = generationCollectionGoal(region.generation);
-  const progressName = "badges earned";
+  const isUnlocked = region.generation <= profile.unlockedGeneration;
   const challenges = region.leaders.map((leader, index) => {
     const earned = badges.includes(index);
-    const generationUnlocked = region.generation <= profile.unlockedGeneration;
-    const available = generationUnlocked && !earned && (region.generation !== profile.unlockedGeneration || index === badges.length);
-    const status = earned ? "Complete" : available ? "Challenge" : "Locked";
+    const status = earned ? "Badge earned" : isUnlocked ? "Available" : "Locked";
     return `<article class="game-card gym-card" data-gym-card data-generation="${region.generation}" data-challenge-index="${index}">
-      <div class="gym-card-art">${renderTrainerPortrait(region.generation, index, leader.name)}${renderBadgeArtwork(region.generation, index, earned)}</div>
-      <h3>${index + 1}. ${escapeHTML(leader.name)}</h3>
-      <p>${escapeHTML(leader.gym)} · ${escapeHTML(leader.location)}</p>
-      <p>${escapeHTML(leader.category || "Gym")} · ${escapeHTML(leader.type)} specialist · ${escapeHTML(leader.badge)}</p>
-      <p>Configured circuit leader · Team level ${gymOpponentLevel(region.generation, index)}</p>
-      <p>Recommended team power: ${gymPower(region.generation, index)}</p>
-      <div class="gym-roster" aria-live="polite"><span class="gym-roster-loading">Loading Pokemon and base stats...</span></div>
-      <button class="secondary-button" data-action="challenge-gym" data-generation="${region.generation}" data-challenge-index="${index}"${available ? "" : " disabled"}>${status}</button>
+      <div class="gym-leader-information"><strong>${escapeHTML(leader.location)}</strong><span>Leader: ${escapeHTML(leader.name)}</span><small>${escapeHTML(leader.gym)}</small><small>${escapeHTML(leader.type)} specialist</small><span class="gym-lock-status">${isUnlocked ? status : `🔒 ${status}`}</span></div>
+      <div class="gym-leader-image">${renderTrainerPortrait(region.generation, index, leader.name)}</div>
+      <div class="gym-card-badge"><strong>${escapeHTML(leader.badge)}</strong>${renderBadgeArtwork(region.generation, index, earned)}</div>
+      <div class="gym-roster" aria-live="polite"><span class="gym-roster-loading">Loading canonical team...</span></div>
+      <button class="secondary-button" data-action="challenge-gym" data-generation="${region.generation}" data-challenge-index="${index}">${earned ? "Review Gym" : "Gym details"}</button>
     </article>`;
   }).join("");
-  const nextRequirement = region.generation < 9
-    ? `Win all ${region.leaders.length} challenges and collect at least ${collectionGoal} unique Pokemon to unlock Generation ${region.generation + 1}. Both are required.`
+  const nextRequirement = !isUnlocked
+    ? `Locked — unlock Generation ${region.generation} by completing the previous region's progression requirements. You can preview these Gym Leaders, but cannot start battles.`
+    : region.generation < 9
+    ? `Win 8 challenges and collect at least ${collectionGoal} unique Pokemon to unlock Generation ${region.generation + 1}. Both are required.`
     : "You have reached the final generation.";
   const generationSelector = `<div class="gym-generation-selector" aria-label="Select Pokémon generation">${GENERATION_CHALLENGES.map((entry) =>
-    `<button class="secondary-button${entry.generation === selectedGeneration ? " selected" : ""}" data-action="select-gym-generation" data-generation="${entry.generation}"${entry.generation <= profile.unlockedGeneration ? "" : " title=\"Complete previous generations to unlock\""}><span>Gen ${entry.generation}</span><small>${escapeHTML(entry.region)}</small></button>`
+    `<button class="secondary-button${entry.generation === selectedGeneration ? " selected" : ""}" data-action="select-gym-generation" data-generation="${entry.generation}" aria-current="${entry.generation === selectedGeneration ? "true" : "false"}"><span>GEN ${entry.roman}</span><small>${entry.generation <= profile.unlockedGeneration ? "✓ Unlocked" : "🔒 Locked"}</small></button>`
   ).join("")}</div>`;
+  const configOptions = gymPreview?.leader.configurations?.map((configuration, index) =>
+    `<button class="secondary-button${index === gymPreview.configurationIndex ? " selected" : ""}" data-action="select-gym-configuration" data-configuration="${index}" data-generation="${selectedGeneration}" data-challenge-index="${gymPreview.challengeIndex}">${escapeHTML(configuration.name)}</button>`
+  ).join("") || "";
   const preview = gymPreview?.generation === selectedGeneration
-    ? `<section class="panel gym-preview"><div><span class="eyebrow">Gym information</span><h2>${escapeHTML(gymPreview.leader.name)} · ${escapeHTML(gymPreview.leader.gym)}</h2><p>${escapeHTML(gymPreview.leader.location)} · ${escapeHTML(gymPreview.leader.type)} · Reward: ${escapeHTML(gymPreview.leader.badge)}</p></div><div class="gym-preview-team">${gymPreview.roster.map((pokemon) => `<article><img src="${escapeHTML(pokemon.image || "icons/pokeball-classic-64.png")}" alt="${escapeHTML(pokemon.name)}"><strong>${escapeHTML(pokemon.name)}</strong><span>${pokemon.types.map((type) => escapeHTML(type)).join(" / ")}</span><span>Lv. ${pokemon.level} · HP ${pokemon.stats?.hp || "—"}${pokemon.name === gymPreview.leader.ace ? " · Ace" : ""}</span></article>`).join("")}</div><div class="gym-preview-actions"><button class="primary-button" data-action="confirm-gym-battle" data-generation="${selectedGeneration}" data-challenge-index="${gymPreview.challengeIndex}">Start battle</button><button class="secondary-button" data-action="cancel-gym-preview">Cancel</button></div></section>`
+    ? `<section class="panel gym-preview"><div class="gym-preview-header">${renderTrainerPortrait(selectedGeneration, gymPreview.challengeIndex, gymPreview.leader.name)}<div><span class="eyebrow">${escapeHTML(gymPreview.leader.category || "Gym Leader")} · ${escapeHTML(region.league)}</span><h2>${escapeHTML(gymPreview.leader.name)} · ${escapeHTML(gymPreview.leader.gym)}</h2><p>${escapeHTML(gymPreview.leader.location)} · ${escapeHTML(gymPreview.leader.type)} · Reward: ${escapeHTML(gymPreview.leader.badge)}</p></div>${renderBadgeArtwork(selectedGeneration, gymPreview.challengeIndex, badges.includes(gymPreview.challengeIndex))}</div>${configOptions ? `<div class="gym-configuration-selector" aria-label="Battle configuration">${configOptions}</div>` : ""}<div class="gym-preview-team">${gymPreview.roster.map((pokemon) => `<article><img src="${escapeHTML(pokemon.image || "icons/pokeball-classic-64.png")}" alt="${escapeHTML(pokemon.name)}"><strong>${escapeHTML(pokemon.name)}</strong><span>${pokemon.types.map((type) => escapeHTML(type)).join(" / ")}</span><span>Lv. ${pokemon.level} · HP ${pokemon.stats?.hp || "—"}${pokemon.isAce ? " · Ace" : ""}</span></article>`).join("")}</div><div class="gym-preview-actions"><button class="primary-button" data-action="confirm-gym-battle" data-generation="${selectedGeneration}" data-challenge-index="${gymPreview.challengeIndex}"${isUnlocked ? "" : " disabled"}>${isUnlocked ? "Start battle" : "Generation locked"}</button><button class="secondary-button" data-action="cancel-gym-preview">Back to leaders</button></div></section>`
     : "";
   return `<section class="panel generation-progress">
     ${generationSelector}
-    <span class="eyebrow">Generation ${region.generation} · ${escapeHTML(region.region)}</span>
-    <h2>${escapeHTML(region.challengeLabel)}</h2>
-    <div class="progress-stats"><span class="stat-chip">${badges.length}/${region.leaders.length} ${progressName}</span><span class="stat-chip">${pokemonCount}/${collectionGoal} unique Pokemon</span></div>
+    <span class="eyebrow">${escapeHTML(region.league)}</span>
+    <h2>${region.generation === 7 ? "Alola Island Challenges" : `Gym Leaders of ${escapeHTML(region.region)}`}</h2>
+    <div class="progress-stats"><span class="stat-chip">${Math.min(badges.length, 8)}/8 ${region.generation === 7 ? "challenges" : "badges"}</span><span class="stat-chip">${pokemonCount}/${collectionGoal} unique Pokemon</span>${!isUnlocked ? `<span class="stat-chip generation-locked">🔒 Locked</span>` : ""}</div>
     <p class="helper-text">${nextRequirement}</p>
   </section>${preview}
   <div class="game-cards gym-grid">${challenges}</div>
@@ -894,9 +897,14 @@ function renderTrainerBattle(profile) {
       (!battle.isGym && (pokemon.level < minimum || pokemon.level > maximum))) return [];
     return [{ pokemon: profile.caught[index], index }];
   });
+  const healingOptions = profile.caught.flatMap((pokemon, index) =>
+    profile.team.includes(pokemon.name) && canUseHealingItem(SHOP_ITEMS.find((item) => item.id === battle.menu?.slice(5)), pokemon)
+      ? [{ pokemon, index }]
+      : []
+  );
   const menu = battle.menu || "";
   const menuContent = menu.startsWith("heal:")
-    ? `${switchOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="heal-battle-pokemon" data-index="${index}" data-item="${escapeHTML(menu.slice(5))}"${pokemon.hp <= 0 ? "" : pokemon.hp >= pokemon.maxHp ? " disabled" : ""}>${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("")}<button class="battle-menu-back" data-action="close-trainer-menu">Back</button>`
+    ? `${healingOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="heal-battle-pokemon" data-index="${index}" data-item="${escapeHTML(menu.slice(5))}">${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("") || `<p class="battle-menu-empty">No Pokémon in your team can use this item.</p>`}<button class="battle-menu-back" data-action="close-trainer-menu">Back</button>`
     : menu === "moves"
     ? `${knownMoves.slice(0, 4).map((move) => {
       const pp = Number.isFinite(move.pp) ? move.pp : 20;
@@ -1027,7 +1035,10 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
     battle.player,
     battle.opponent,
     move,
-    activePokemon?.id
+    activePokemon?.id,
+    battle.opponent.id,
+    undefined,
+    battle.opponent.types
   );
   const playerDamage = moveResult.damage;
   battle.lastMove = move.name || selectedMoveName || GameRules.basicMove.name;
@@ -1035,8 +1046,15 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
   if (battle.opponent.hp === 0) {
     if (battle.opponentIndex + 1 < battle.opponentTeam.length) {
       battle.opponentIndex += 1;
-      battle.opponent.name = battle.opponentTeam[battle.opponentIndex];
-      battle.opponent.hp = battle.opponent.maxHp;
+      const nextOpponent = battle.opponentRoster[battle.opponentIndex];
+      battle.opponent = {
+        name: nextOpponent.name,
+        level: nextOpponent.level,
+        id: nextOpponent.id,
+        types: nextOpponent.types,
+        hp: nextOpponent.level * 4,
+        maxHp: nextOpponent.level * 4
+      };
       battle.message = `${battle.player.name} used ${battle.lastMove}. ${battle.leader} sent out ${battle.opponent.name}!`;
       battle.turn += 1;
       renderGameHub("battles");
@@ -1085,14 +1103,16 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
   }
   const opponentMove = {
     ...GameRules.counterMove,
-    type: battleStats(battle.opponent.name, battle.opponent.level).types[0] || "normal"
+    type: battle.opponent.types?.[0] || battleStats(battle.opponent.name, battle.opponent.level, battle.opponent.id).types[0] || "normal"
   };
   const opponentResult = resolveBattleMove(
     battle.opponent,
     battle.player,
     opponentMove,
-    undefined,
-    activePokemon?.id
+    battle.opponent.id,
+    activePokemon?.id,
+    battle.opponent.types,
+    undefined
   );
   const opponentDamage = opponentResult.damage;
   battle.player.hp = Math.max(0, battle.player.hp - opponentDamage);
@@ -1178,18 +1198,22 @@ function renderWildBattle(profile, encounter, battle) {
   const currentPokemon = profile.caught[battle.player.caughtIndex];
   const switchOptions = ableTeamMembers(profile, profile.caught, battle.player.caughtIndex);
   const hasAbleTeamPokemon = ableTeamMembers(profile).length > 0;
+  const menu = battle.menu || "";
+  const healingItem = SHOP_ITEMS.find((item) => item.id === menu.slice(5));
+  const healingOptions = profile.caught.flatMap((pokemon, index) =>
+    profile.team.includes(pokemon.name) && canUseHealingItem(healingItem, pokemon) ? [{ pokemon, index }] : []
+  );
   const availableBalls = SHOP_ITEMS.filter((item) =>
     item.category === "capture" && profile.inventory[item.id] > 0
   );
   const healingItems = SHOP_ITEMS.filter((item) =>
     item.category === "healing" && profile.inventory[item.id] > 0
   );
-  const menu = battle.menu || "";
   const knownMoves = Array.isArray(currentPokemon?.moves) ? currentPokemon.moves.slice(0, 4).map((move) =>
     typeof move === "string" ? { name: move, power: 40, accuracy: 100, category: "physical", type: "normal", pp: 20 } : move
   ) : [];
   const activeMenu = isActive && menu.startsWith("heal:")
-    ? `${switchOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="heal-battle-pokemon" data-index="${index}" data-item="${escapeHTML(menu.slice(5))}"${pokemon.hp <= 0 ? "" : pokemon.hp >= pokemon.maxHp ? " disabled" : ""}>${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("")}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
+    ? `${healingOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="heal-battle-pokemon" data-index="${index}" data-item="${escapeHTML(menu.slice(5))}">${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("") || `<p class="battle-menu-empty">No Pokémon in your team can use this item.</p>`}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
     : isActive && menu === "moves"
     ? `${knownMoves.map((move) => {
       const pp = Number.isFinite(move.pp) ? move.pp : 20;
@@ -2016,8 +2040,13 @@ async function loadBattleMoves(pokemonId, level) {
   const uniqueNames = [...new Set(names)].slice(-4);
   if (!uniqueNames.length) throw new Error(`No level-up moves are recorded for this Pokémon at Level ${level}.`);
   const moves = await Promise.all(uniqueNames.map(loadMoveDetails));
-  const damagingMoves = moves.filter((move) => move.power > 0);
-  const availableMoves = damagingMoves.length ? damagingMoves : [GameRules.basicMove];
+  const availableMoves = moves.length ? moves : [{
+    ...GameRules.basicMove,
+    category: "physical",
+    type: "normal",
+    pp: 20,
+    maxPp: 20
+  }];
   return availableMoves.slice(0, 4).map((move) => ({
     ...move,
     pp: Number.isFinite(move.pp) ? move.pp : 20,
@@ -2058,16 +2087,26 @@ function renderShopPanel(profile, premium = false) {
 }
 
 function renderBagPanel(profile) {
-  const items = SHOP_ITEMS.filter((item) =>
-    item.category === "healing" || item.category === "capture"
-  );
+  const pendingItem = SHOP_ITEMS.find((item) => item.id === pendingHealingItemId && item.category === "healing");
+  const healingTargets = pendingItem ? profile.caught.flatMap((pokemon, index) =>
+    profile.team.includes(pokemon.name) && canUseHealingItem(pendingItem, pokemon) ? [{ pokemon, index }] : []
+  ) : [];
+  const renderGroup = (definitions, category) => {
+    const items = definitions.map((definition) => {
+      const item = SHOP_ITEMS.find((entry) => entry.id === definition.id);
+      return item ? { ...item, name: definition.name, description: definition.description } : null;
+    }).filter(Boolean);
+    return `<section class="bag-category"><h3>${category}</h3><div class="shop-item-list">${items.map((item) => `<article class="shop-item">
+      <span class="shop-item-icon">${renderItemIcon(item)}</span>
+      <div class="shop-item-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(item.description || itemEffectSummary(item))}</span></div>
+      <strong class="item-quantity">× ${profile.inventory[item.id] || 0}</strong>${item.category === "healing" ? `<button class="secondary-button" data-action="use-healing-item" data-item="${item.id}"${profile.inventory[item.id] && profile.caught.some((pokemon) => profile.team.includes(pokemon.name) && canUseHealingItem(item, pokemon)) ? "" : " disabled"}>Use</button>` : ""}
+    </article>`).join("")}</div></section>`;
+  };
   return `<section class="panel shop-panel">
     <div class="shop-heading"><div><span class="eyebrow">Your supplies</span><h2>Bag</h2></div><span class="coin-balance">🪙 ${profile.coins} coins</span></div>
-    ${items.length ? `<div class="shop-item-list">${items.map((item) => `<article class="shop-item">
-      <span class="shop-item-icon">${renderItemIcon(item)}</span>
-      <div class="shop-item-copy"><strong>${escapeHTML(item.name)}</strong><span>${escapeHTML(itemEffectSummary(item))}</span></div>
-      <strong class="item-quantity">× ${profile.inventory[item.id] || 0}</strong>${item.category === "healing" ? `<button class="secondary-button" data-action="use-healing-item" data-item="${item.id}"${profile.inventory[item.id] ? "" : " disabled"}>Use</button>` : ""}
-    </article>`).join("")}</div>` : `<div class="empty-state">Your bag is empty. Visit the Poké Mart to stock up.</div>`}
+    ${pendingItem ? `<section class="bag-target-picker"><h3>Choose a Pokémon for ${escapeHTML(pendingItem.name)}</h3>${healingTargets.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="use-bag-healing-target" data-index="${index}" data-item="${pendingItem.id}">${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("") || `<p class="helper-text">No Pokémon in your team can use this item right now.</p>`}<button class="secondary-button" data-action="cancel-bag-healing">Cancel</button></section>` : ""}
+    ${renderGroup(GameReferenceData.items.healing, "Healing items")}
+    ${renderGroup(GameReferenceData.items.pokeballs, "Poké Balls")}
   </section>`;
 }
 
@@ -2213,13 +2252,14 @@ function renderGameHub(view = activeView, pokemonTab = activePokemonTab, trainer
       <div id="hub-content">${renderHubContent(profile)}</div>
     </section>
   </div>`;
-  if (activeView === "gyms") hydrateGymRosters(profile.unlockedGeneration);
+  if (activeView === "gyms") hydrateGymRosters();
   if ((activeView === "pokemon" || activeView === "maps") && !dexEntries && !dexError) loadPokedex();
 }
 
-async function hydrateGymRosters(generation) {
+async function hydrateGymRosters() {
   const cards = screen.querySelectorAll("[data-gym-card]");
   await Promise.all([...cards].map(async (card) => {
+    const generation = Number(card.dataset.generation);
     const challengeIndex = Number(card.dataset.challengeIndex);
     const rosterElement = card.querySelector(".gym-roster");
     if (!rosterElement) return;
@@ -2235,7 +2275,7 @@ async function hydrateGymRosters(generation) {
       if (!pokemon.stats) return `<div class="gym-pokemon"><strong>${escapeHTML(pokemon.name)}</strong><span class="gym-stat-unavailable">Stats unavailable</span></div>`;
       const stats = pokemon.stats;
       return `<div class="gym-pokemon">
-        <div class="gym-pokemon-heading">${pokemon.image ? `<img src="${escapeHTML(pokemon.image)}" alt="${escapeHTML(pokemon.name)}" loading="lazy">` : ""}<strong>${escapeHTML(pokemon.name)}</strong><span>${pokemon.types.map((type) => escapeHTML(type)).join(" / ")} · Lv. ${pokemon.level}</span></div>
+        <div class="gym-pokemon-heading">${pokemon.image ? `<img src="${escapeHTML(pokemon.image)}" alt="${escapeHTML(pokemon.name)}" loading="lazy">` : ""}<strong>${escapeHTML(pokemon.name)}${pokemon.isAce ? " ★" : ""}</strong><span>${pokemon.types.map((type) => escapeHTML(type)).join(" / ")} · Lv. ${pokemon.level}</span></div>
         <div class="gym-stats"><span>HP ${stats.hp}</span><span>Atk ${stats.attack}</span><span>Def ${stats.defense}</span><span>SpA ${stats.spAtk}</span><span>SpD ${stats.spDef}</span><span>Spe ${stats.speed}</span></div>
       </div>`;
     }).join("");
@@ -2247,6 +2287,8 @@ function openProfile(profile) {
   activeView = "dashboard";
   activePokemonTab = "owned";
   activeTrainerTab = "profile";
+  selectedGymGeneration = profile.unlockedGeneration || 1;
+  gymPreview = null;
   pendingEvolution = null;
   wildEncounter = null;
   wildBattle = null;
@@ -2288,6 +2330,22 @@ screen.addEventListener("click", async (event) => {
       gymPreview = null;
       renderGameHub("gyms");
       break;
+    case "select-gym-configuration": {
+      const profile = getActiveProfile();
+      const configurationIndex = Number(target.dataset.configuration);
+      if (!profile || !gymPreview || gymPreview.profileId !== profile.id ||
+        !Number.isInteger(configurationIndex) || !gymPreview.leader.configurations?.[configurationIndex]) break;
+      try {
+        const roster = await loadGymRoster(gymPreview.generation, gymPreview.challengeIndex, configurationIndex);
+        if (gymPreview?.profileId !== profile.id) break;
+        gymPreview = { ...gymPreview, configurationIndex, roster };
+        renderGameHub("gyms");
+      } catch (error) {
+        console.error("Could not load Gym version configuration.", error);
+        showNotice("This version-specific Gym team couldn't be loaded.");
+      }
+      break;
+    }
     case "home": renderHome(); break;
     case "new": renderNewGame(); break;
     case "load": renderProfiles("load"); break;
@@ -2374,30 +2432,39 @@ screen.addEventListener("click", async (event) => {
         showNotice("That healing item is not available in your Bag.");
         break;
       }
-      const member = profile.caught.find((pokemon) => profile.team.includes(pokemon.name) &&
-        (item.revive ? pokemon.hp <= 0 : pokemon.hp < pokemon.maxHp));
-      if (!member) {
-        showNotice("Your active team does not need healing.");
+      if (!profile.caught.some((pokemon) => profile.team.includes(pokemon.name) && canUseHealingItem(item, pokemon))) {
+        showNotice("No Pokémon in your team can use that item right now.");
         break;
       }
-      const caught = profile.caught.map((pokemon) => pokemon === member
-        ? {
-          ...pokemon,
-          hp: item.revive
-            ? Math.ceil(pokemon.maxHp * item.revive)
-            : item.heal === "max" ? pokemon.maxHp
-              : Math.min(pokemon.maxHp, pokemon.hp + (item.heal || 0)),
-          status: item.status === "all" ? null : item.status ? null : pokemon.status
-        }
-        : pokemon);
+      pendingHealingItemId = item.id;
+      renderGameHub("trainer", activePokemonTab, "bag");
+      break;
+    }
+    case "use-bag-healing-target": {
+      const profile = getActiveProfile();
+      const item = SHOP_ITEMS.find((shopItem) => shopItem.id === target.dataset.item && shopItem.category === "healing");
+      const index = Number(target.dataset.index);
+      const member = profile?.caught[index];
+      if (!profile || !item || item.id !== pendingHealingItemId || profile.inventory[item.id] < 1 ||
+        !Number.isInteger(index) || !member || !profile.team.includes(member.name) ||
+        profile.caught.findIndex((pokemon) => pokemon.name === member.name) !== index ||
+        !canUseHealingItem(item, member)) break;
+      const caught = profile.caught.map((pokemon, pokemonIndex) =>
+        pokemonIndex === index ? applyHealingItem(item, pokemon) : pokemon
+      );
+      pendingHealingItemId = "";
       updateActiveProfile({
         caught,
         inventory: { ...profile.inventory, [item.id]: profile.inventory[item.id] - 1 }
       });
       renderGameHub("trainer", activePokemonTab, "bag");
-      showNotice(`${member.name} recovered HP with ${item.name}.`, true);
+      showNotice(`${member.name} used ${item.name}.`, true);
       break;
     }
+    case "cancel-bag-healing":
+      pendingHealingItemId = "";
+      renderGameHub("trainer", activePokemonTab, "bag");
+      break;
     case "my-pokemon-page": {
       const direction = Number(target.dataset.direction);
       if (Number.isInteger(direction)) {
@@ -2549,14 +2616,10 @@ screen.addEventListener("click", async (event) => {
       const pokemon = profile?.caught[index];
       if (!profile || !item || !pokemon || profile.inventory[item.id] < 1 ||
         (!profile.team.includes(pokemon.name) && pokemon.name !== profile.starter)) break;
-      if (pokemon.hp <= 0 && !item.revive) break;
-      if (pokemon.hp > 0 && pokemon.hp >= pokemon.maxHp) break;
-      const hp = item.revive
-        ? Math.ceil(pokemon.maxHp * item.revive)
-        : item.heal === "max" ? pokemon.maxHp
-          : Math.min(pokemon.maxHp, pokemon.hp + (item.heal || 0));
+      if (!canUseHealingItem(item, pokemon)) break;
+      const healedPokemon = applyHealingItem(item, pokemon);
       const caught = profile.caught.map((member, memberIndex) => memberIndex === index
-        ? { ...member, hp, status: item.status === "all" ? null : item.status ? null : member.status }
+        ? healedPokemon
         : member);
       updateActiveProfile({
         caught,
@@ -2564,16 +2627,16 @@ screen.addEventListener("click", async (event) => {
       });
       if (wildBattle?.profileId === profile.id) {
         wildBattle = { ...wildBattle, menu: "", player: wildBattle.player.caughtIndex === index
-          ? { ...wildBattle.player, hp }
+          ? { ...wildBattle.player, hp: healedPokemon.hp }
           : wildBattle.player };
         renderGameHub("maps");
       } else if (trainerBattle?.profileId === profile.id) {
         trainerBattle = { ...trainerBattle, menu: "", player: trainerBattle.player.caughtIndex === index
-          ? { ...trainerBattle.player, hp }
+          ? { ...trainerBattle.player, hp: healedPokemon.hp }
           : trainerBattle.player };
         renderGameHub("battles");
       }
-      showNotice(`${pokemon.name} recovered with ${item.name}.`, true);
+      showNotice(`${pokemon.name} used ${item.name}.`, true);
       break;
     }
     case "close-wild-menu": {
@@ -2587,9 +2650,11 @@ screen.addEventListener("click", async (event) => {
       const profile = getActiveProfile();
       const caughtIndex = Number(target.dataset.index);
       const pokemon = profile?.caught[caughtIndex];
-      const canSwitch = wildBattle?.status === "switch" ||
-        (wildBattle?.status === "active" && wildBattle.menu === "pokemon");
-      if (!profile || !wildBattle || wildBattle.profileId !== profile.id || !canSwitch ||
+      const voluntarySwitch = wildBattle?.status === "active" && wildBattle.menu === "pokemon";
+      const forcedSwitch = wildBattle?.status === "switch";
+      const canSwitch = forcedSwitch || voluntarySwitch;
+      if (!profile || !wildBattle || !wildEncounter || wildBattle.profileId !== profile.id ||
+        wildEncounter.profileId !== profile.id || !canSwitch ||
         !Number.isInteger(caughtIndex) || !pokemon || caughtIndex === wildBattle.player.caughtIndex ||
         !profile.team.includes(pokemon.name) || profile.caught.findIndex((member) => member.name === pokemon.name) !== caughtIndex ||
         pokemon.hp <= 0) break;
@@ -2604,8 +2669,39 @@ screen.addEventListener("click", async (event) => {
           hp: pokemon.hp,
           maxHp: pokemon.maxHp
         },
-        message: `${pokemon.name}, you're up!`
+        message: `Go, ${pokemon.name}!`
       };
+      if (voluntarySwitch) {
+        const opponentResult = resolveBattleMove(
+          { ...wildBattle.opponent, level: wildEncounter.level, types: wildEncounter.types },
+          wildBattle.player,
+          { ...GameRules.counterMove, type: wildEncounter.types[0] || "normal" },
+          wildEncounter.id,
+          pokemon.id
+        );
+        wildBattle.player.hp = Math.max(0, wildBattle.player.hp - opponentResult.damage);
+        const caught = profile.caught.map((member, memberIndex) =>
+          memberIndex === caughtIndex ? { ...member, hp: wildBattle.player.hp } : member
+        );
+        const hasAvailablePokemon = ableTeamMembers(profile, caught, caughtIndex).length > 0;
+        if (wildBattle.player.hp <= 0) {
+          wildBattle.status = hasAvailablePokemon ? "switch" : "lost";
+          wildBattle.message = hasAvailablePokemon
+            ? `${pokemon.name} fainted after the wild ${wildBattle.opponent.name}'s attack. Choose another Pokémon.`
+            : `The wild ${wildBattle.opponent.name} defeated your team. Heal at the Pokémon Center before trying again.`;
+          updateActiveProfile({
+            caught,
+            ...(!hasAvailablePokemon ? {
+              battlesLost: (profile.battlesLost || 0) + 1,
+              wildBattlesLost: (profile.wildBattlesLost || 0) + 1
+            } : {})
+          });
+        } else {
+          wildBattle.message = `Go, ${pokemon.name}! The wild ${wildBattle.opponent.name} attacked for ${opponentResult.damage} damage.`;
+          updateActiveProfile({ caught });
+        }
+        wildBattle.turn += 1;
+      }
       renderGameHub("maps");
       break;
     }
@@ -2697,23 +2793,9 @@ screen.addEventListener("click", async (event) => {
       const generation = Number(target.dataset.generation);
       const challengeIndex = Number(target.dataset.challengeIndex);
       const region = GENERATION_CHALLENGES[generation - 1];
-      if (!profile || !region || generation !== profile.unlockedGeneration ||
+      if (!profile || !region ||
         !Number.isInteger(challengeIndex) || challengeIndex < 0 || challengeIndex >= region.leaders.length) break;
-      const badges = profile.gymBadges[generation] || [];
-      if (badges.includes(challengeIndex) || challengeIndex !== badges.length) break;
-      const team = profile.caught.filter((pokemon) => profile.team.includes(pokemon.name) && pokemon.hp > 0);
-      const teamPower = team.reduce((total, pokemon) => total + (Number.isFinite(pokemon.level) ? pokemon.level : 1), 0);
-      const requiredPower = gymPower(generation, challengeIndex);
-      if (teamPower < requiredPower) {
-        showNotice(`Your team power is ${teamPower}; this challenge requires ${requiredPower}. Catch and train more Pokemon.`);
-        break;
-      }
-      const playerPokemon = team[0];
-      if (!playerPokemon) {
-        showNotice("Your active team has no able Pokémon. Heal your team at the Pokémon Center first.");
-        break;
-      }
-      const leader = region.leaders[challengeIndex].name;
+      const leader = region.leaders[challengeIndex];
       let roster;
       try {
         roster = await loadGymRoster(generation, challengeIndex);
@@ -2723,7 +2805,7 @@ screen.addEventListener("click", async (event) => {
         break;
       }
       if (activeProfileId !== profile.id || !roster.length) break;
-      gymPreview = { profileId: profile.id, generation, challengeIndex, leader: region.leaders[challengeIndex], roster };
+      gymPreview = { profileId: profile.id, generation, challengeIndex, leader, configurationIndex: 0, roster };
       renderGameHub("gyms");
       break;
     }
@@ -2734,9 +2816,8 @@ screen.addEventListener("click", async (event) => {
       const region = GENERATION_CHALLENGES[generation - 1];
       if (!profile || !gymPreview || gymPreview.profileId !== profile.id ||
         gymPreview.generation !== generation || gymPreview.challengeIndex !== challengeIndex ||
-        !region || generation !== profile.unlockedGeneration) break;
+        !region || generation > profile.unlockedGeneration) break;
       const badges = profile.gymBadges[generation] || [];
-      if (badges.includes(challengeIndex) || challengeIndex !== badges.length) break;
       const team = profile.caught.filter((pokemon) => profile.team.includes(pokemon.name) && pokemon.hp > 0);
       const teamPower = team.reduce((total, pokemon) => total + (Number.isFinite(pokemon.level) ? pokemon.level : 1), 0);
       const requiredPower = gymPower(generation, challengeIndex);
@@ -2750,7 +2831,7 @@ screen.addEventListener("click", async (event) => {
         break;
       }
       const leader = region.leaders[challengeIndex].name;
-      let roster = gymPreview.roster;
+      const roster = gymPreview.roster;
       const opponentTeam = roster.map((pokemon) => pokemon.name);
       const opponentName = opponentTeam[0];
       const opponentLevel = roster[0].level;
@@ -2761,7 +2842,9 @@ screen.addEventListener("click", async (event) => {
         leader,
         generation,
         challengeIndex,
+        configurationIndex: gymPreview.configurationIndex,
         opponentTeam,
+        opponentRoster: roster,
         opponentIndex: 0,
         status: "active",
         turn: 1,
@@ -2772,7 +2855,14 @@ screen.addEventListener("click", async (event) => {
           hp: playerPokemon.hp,
           maxHp: playerPokemon.maxHp
         },
-        opponent: { name: opponentName, level: opponentLevel, hp: opponentMaxHp, maxHp: opponentMaxHp },
+        opponent: {
+          name: opponentName,
+          level: opponentLevel,
+          id: roster[0].id,
+          types: roster[0].types,
+          hp: opponentMaxHp,
+          maxHp: opponentMaxHp
+        },
         message: `${leader} sent out ${opponentName}! Choose your move.`
       };
       battleTab = "gyms";
@@ -2842,14 +2932,18 @@ screen.addEventListener("click", async (event) => {
       const index = Number(target.dataset.index);
       const pokemon = profile?.caught[index];
       const [minimum, maximum] = trainerLevelRange(trainerBattle?.tier || 1);
+      const voluntarySwitch = trainerBattle?.status === "active" && trainerBattle.menu === "pokemon";
+      const forcedSwitch = trainerBattle?.status === "switch";
       if (!profile || !trainerBattle || trainerBattle.profileId !== profile.id ||
-        trainerBattle.status !== "switch" || !Number.isInteger(index) || !pokemon ||
+        (!forcedSwitch && !voluntarySwitch) || !Number.isInteger(index) || !pokemon ||
+        index === trainerBattle.player.caughtIndex ||
         !profile.team.includes(pokemon.name) || pokemon.hp <= 0 ||
         (!trainerBattle.isGym && (pokemon.level < minimum || pokemon.level > maximum)) ||
         profile.caught.findIndex((member) => member.name === pokemon.name) !== index) break;
       trainerBattle = {
         ...trainerBattle,
         status: "active",
+        menu: "",
         player: {
           caughtIndex: index,
           name: pokemon.name,
@@ -2857,8 +2951,47 @@ screen.addEventListener("click", async (event) => {
           hp: pokemon.hp,
           maxHp: pokemon.maxHp
         },
-        message: `${pokemon.name}, you're up!`
+        message: `Go, ${pokemon.name}!`
       };
+      if (voluntarySwitch) {
+        const opponentMove = {
+          ...GameRules.counterMove,
+          type: trainerBattle.opponent.types?.[0] ||
+            battleStats(trainerBattle.opponent.name, trainerBattle.opponent.level, trainerBattle.opponent.id).types[0] ||
+            "normal"
+        };
+        const opponentResult = resolveBattleMove(
+          trainerBattle.opponent,
+          trainerBattle.player,
+          opponentMove,
+          trainerBattle.opponent.id,
+          pokemon.id
+        );
+        trainerBattle.player.hp = Math.max(0, trainerBattle.player.hp - opponentResult.damage);
+        const caught = profile.caught.map((member, memberIndex) =>
+          memberIndex === index ? { ...member, hp: trainerBattle.player.hp } : member
+        );
+        const hasAbleTeammate = profile.team.some((name) =>
+          profile.caught.some((member, memberIndex) =>
+            member.name === name && memberIndex !== index && member.hp > 0 &&
+            (trainerBattle.isGym || (member.level >= minimum && member.level <= maximum))
+          )
+        );
+        if (trainerBattle.player.hp <= 0) {
+          trainerBattle.status = hasAbleTeammate ? "switch" : "lost";
+          trainerBattle.message = hasAbleTeammate
+            ? `${pokemon.name} fainted after the opponent's attack. Choose another teammate.`
+            : `Your team is unable to battle. Heal at the Pokémon Center before trying again.`;
+          updateActiveProfile({
+            caught,
+            ...(!hasAbleTeammate ? { battlesLost: (profile.battlesLost || 0) + 1 } : {})
+          });
+        } else {
+          trainerBattle.message = `Go, ${pokemon.name}! ${trainerBattle.opponent.name} attacked for ${opponentResult.damage} damage.`;
+          updateActiveProfile({ caught });
+        }
+        trainerBattle.turn += 1;
+      }
       renderGameHub("battles");
       break;
     }

@@ -366,6 +366,42 @@ h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
 .battle-arena.lost { border-color: #80606b; }
 .gym-card p { margin: 0 0 7px; }
 .gym-card-art { display: flex; align-items: center; gap: 12px; margin-bottom: 5px; }
+.view-gyms .generation-progress, .view-gyms .gym-preview {
+  border-color: #b7c1c6;
+  background: repeating-linear-gradient(0deg, #f1f3f2 0 7px, #e9edec 8px 10px);
+  color: #202a30;
+}
+.view-gyms .generation-progress h2 { color: #db7a36; }
+.view-gyms .generation-progress .eyebrow { color: #8d2d32; }
+.view-gyms .generation-progress .helper-text { color: #46545a; }
+.gym-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(78px, .7fr) minmax(66px, .65fr);
+  align-content: start;
+  gap: 8px;
+  border-color: #b7c1c6;
+  background: repeating-linear-gradient(0deg, #f4f5f4 0 7px, #ecefee 8px 10px);
+  color: #202a30;
+}
+.gym-card h3, .gym-card p { grid-column: 1 / -1; color: #202a30; }
+.gym-leader-information { display: flex; min-width: 0; flex-direction: column; gap: 5px; }
+.gym-leader-information strong { color: #161a1c; font-size: 15px; }
+.gym-leader-information > span:not(.gym-lock-status) { color: #087ba2; font-weight: 700; }
+.gym-leader-information small { color: #46545a; overflow-wrap: anywhere; }
+.gym-lock-status { margin-top: 3px; color: #47545a; font-size: 11px; font-weight: 700; }
+.generation-locked { border-color: #b84d55; color: #862d35; }
+.gym-leader-image, .gym-card-badge { display: grid; align-content: start; justify-items: center; gap: 5px; min-width: 0; text-align: center; }
+.gym-leader-image .trainer-portrait-art { width: min(100%, 112px); height: 118px; object-fit: contain; object-position: center; border: 0; border-radius: 0; box-shadow: none; }
+.gym-card-badge > strong { color: #087ba2; font-size: 11px; line-height: 1.25; overflow-wrap: anywhere; }
+.gym-card .gym-roster, .gym-card > .secondary-button { grid-column: 1 / -1; }
+.gym-card .gym-roster { margin: 0; }
+.gym-card .secondary-button { margin-top: 0; }
+.gym-preview-header { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; }
+.gym-preview-header .trainer-portrait-art { width: 82px; height: 92px; object-fit: contain; border: 0; border-radius: 0; box-shadow: none; }
+.gym-preview-header h2 { margin: 5px 0; }
+.gym-preview-header p { margin: 0; color: #46545a; }
+.gym-configuration-selector { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.gym-configuration-selector .secondary-button { min-height: 42px; margin: 0; }
 .gym-generation-selector {
   display: grid;
   grid-template-columns: repeat(9, minmax(64px, 1fr));
@@ -1470,4 +1506,24 @@ body {
   .pokemon-health-track i,
   .battle-health i,
   .battle-hp-track i { transition: none; }
+}
+
+.bag-target-picker { display: grid; gap: 8px; margin: 12px 0 18px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
+.bag-target-picker h3 { margin: 0; }
+.bag-target-picker .battle-menu-item { width: 100%; }
+
+@media (max-width: 480px) {
+  .gym-card {
+    grid-template-columns: minmax(0, 1fr) 64px 60px;
+    gap: 6px;
+    padding: 11px;
+  }
+  .gym-leader-information strong { font-size: 13px; }
+  .gym-leader-information > span:not(.gym-lock-status) { font-size: 12px; }
+  .gym-leader-information small { font-size: 10px; }
+  .gym-leader-image .trainer-portrait-art { width: 64px; height: 92px; }
+  .gym-card-badge .badge-art { width: 44px; height: 44px; }
+  .gym-preview-header { grid-template-columns: 58px minmax(0, 1fr); gap: 8px; }
+  .gym-preview-header > :last-child { grid-column: 1 / -1; justify-self: center; }
+  .gym-preview-header .trainer-portrait-art { width: 58px; height: 70px; }
 }

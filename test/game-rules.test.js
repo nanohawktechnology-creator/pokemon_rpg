@@ -37,3 +37,52 @@ test("move resolution handles misses, power, and same-type bonus", () => {
   assert.equal(hit.stab, true);
   assert.ok(hit.damage > 1);
 });
+
+test("move resolution applies weakness, resistance, and immunity matchups", () => {
+  const attacker = { level: 20, attack: 60, types: ["fire"] };
+  const neutral = GameRules.resolveMove(
+    { power: 50, accuracy: 100, type: "fire" },
+    attacker,
+    { defense: 40, types: ["normal"] },
+    () => 0
+  );
+  const superEffective = GameRules.resolveMove(
+    { power: 50, accuracy: 100, type: "fire" },
+    attacker,
+    { defense: 40, types: ["grass", "steel"] },
+    () => 0
+  );
+  const immune = GameRules.resolveMove(
+    { power: 50, accuracy: 100, type: "electric" },
+    { ...attacker, types: ["electric"] },
+    { defense: 40, types: ["ground"] },
+    () => 0
+  );
+
+  assert.equal(neutral.effectiveness, 1);
+  assert.equal(superEffective.effectiveness, 4);
+  assert.ok(superEffective.damage > neutral.damage);
+  assert.equal(immune.effectiveness, 0);
+  assert.equal(immune.damage, 0);
+});
+
+test("healing items target valid HP or status conditions and never exceed maximum HP", () => {
+  const injured = { hp: 30, maxHp: 40, status: null };
+  const full = { hp: 40, maxHp: 40, status: null };
+  const poisoned = { hp: 40, maxHp: 40, status: "poisoned" };
+  const fainted = { hp: 0, maxHp: 40, status: null };
+  const potion = { heal: 20 };
+  const antidote = { status: "poisoned" };
+  const revive = { revive: 0.5 };
+
+  assert.equal(GameRules.canUseHealingItem(potion, injured), true);
+  assert.equal(GameRules.canUseHealingItem(potion, full), false);
+  assert.equal(GameRules.canUseHealingItem(antidote, full), false);
+  assert.equal(GameRules.canUseHealingItem(antidote, poisoned), true);
+  assert.equal(GameRules.canUseHealingItem(revive, fainted), true);
+  assert.equal(GameRules.canUseHealingItem(revive, injured), false);
+  assert.equal(GameRules.applyHealingItem(potion, injured).hp, 40);
+  assert.equal(GameRules.applyHealingItem(antidote, poisoned).status, null);
+  assert.equal(GameRules.applyHealingItem(revive, fainted).hp, 20);
+  assert.throws(() => GameRules.applyHealingItem(potion, full), /cannot be used/);
+});
