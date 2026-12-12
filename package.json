@@ -4,6 +4,7 @@
   "description": "A browser-based Pokemon RPG with an Android APK build.",
   "main": "app.js",
   "scripts": {
+    "test": "node --test test/*.test.js",
     "build:web": "node scripts/build-web.js",
     "android:sync": "npm run build:web && cap sync android",
     "android:apk": "npm run android:sync && node scripts/build-apk.js",

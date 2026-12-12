@@ -21,6 +21,8 @@ Play the current `main` build at [pokemon_rpg on GitHub Pages](https://nanohawkt
 - The Poké Mart uses the listed coin catalogue and saves purchase transactions. The two Master Ball offers (500 and 5,000 coins) are intentionally separate. Super Poké Mart packages are displayed as unavailable until a verified redemption provider is configured; they do not grant free coins.
 - Capture and healing item effects are displayed from local game rules, with original vector icons for shop and inventory items.
 - Profiles remain in local browser storage, including team, inventory, badges, map exploration, EXP, battle results, and transactions. Cloud sync is not configured.
+- Pokémon information popups provide all 18 defensive and offensive type matchups, base stats, evolution chains, and tier status. Tier rankings remain `Unranked` until an authenticated local ranking source is supplied; the app does not invent competitive rankings.
+- Wild encounters use PokeAPI learnset and species data for level-up moves and evolution metadata. Status moves and moves below 15 power are excluded from battle move selection. Legendary and Mythical encounters are separate and rate-limited.
 - Choose a preferred language from English, Spanish, French, Japanese, Chinese, Portuguese, or German.
 - View the sync status. Cloud sync is not configured, so profiles remain on the device where they were created.
 
