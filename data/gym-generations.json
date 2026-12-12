@@ -1,0 +1,11 @@
+{
+  "1": { "region": "Kanto", "league": "Indigo League", "challengeType": "Gym" },
+  "2": { "region": "Johto", "league": "Johto League", "challengeType": "Gym" },
+  "3": { "region": "Hoenn", "league": "Hoenn League", "challengeType": "Gym" },
+  "4": { "region": "Sinnoh", "league": "Sinnoh League", "challengeType": "Gym" },
+  "5": { "region": "Unova", "league": "Unova League", "challengeType": "Gym" },
+  "6": { "region": "Kalos", "league": "Kalos League", "challengeType": "Gym" },
+  "7": { "region": "Alola", "league": "Alola Pokémon League", "challengeType": "Island Kahuna / Trial Captain" },
+  "8": { "region": "Galar", "league": "Galar League", "challengeType": "Gym" },
+  "9": { "region": "Paldea", "league": "Paldea League", "challengeType": "Gym" }
+}

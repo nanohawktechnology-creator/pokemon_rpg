@@ -2,20 +2,30 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const generations = require("../game-trainers.js");
 const pokedex = require("../pokedex-data/pokedex.json");
+const generationData = require("../data/gym-generations.json");
+const badgeData = require("../data/gym-badges.json");
+const itemData = require("../data/items.json");
 
-test("original trainer data provides eight distinct typed trainers per generation", () => {
+test("generation, badge, and item data cover every region and required inventory category", () => {
+  assert.equal(Object.keys(generationData).length, 9);
+  assert.equal(Object.keys(badgeData).length, 9);
+  assert.equal(itemData.healing.length, 13);
+  assert.equal(itemData.pokeballs.length, 14);
+});
+
+test("gym data provides distinct typed challenge leaders for every generation", () => {
   assert.equal(generations.generations.length, 9);
   for (const [index, trainers] of generations.generations.entries()) {
-    assert.equal(trainers.length, 8, `generation ${index + 1}`);
-    assert.equal(new Set(trainers.map((trainer) => trainer.name)).size, 8);
-    for (const trainer of trainers) {
+    assert.ok(trainers.leaders.length >= 8, `generation ${index + 1}`);
+    assert.equal(new Set(trainers.leaders.map((trainer) => trainer.name)).size, trainers.leaders.length);
+    for (const trainer of trainers.leaders) {
       assert.ok(trainer.name.length > 0);
       assert.ok(trainer.type.length > 0);
     }
   }
 });
 
-test("gym teams are deterministic, type-focused, and have a battle level", () => {
+test("gym teams are deterministic, complete, and have a battle level", () => {
   const species = Array.from({ length: 12 }, (_, index) => ({
     id: index + 1,
     generation: index < 8 ? 1 : 2,
@@ -26,12 +36,13 @@ test("gym teams are deterministic, type-focused, and have a battle level", () =>
   const second = generations.createTeam(species, 1, 0);
 
   assert.deepEqual(first, second);
-  assert.equal(first.team.length, 2);
-  assert.ok(first.team.every((entry) => entry.types.includes("rock") && entry.level === 8));
+  assert.equal(first.team.length, 5);
+  assert.ok(first.team.every((entry) => entry.level === 8));
+  assert.ok(first.team.some((entry) => entry.types.includes("rock")));
   assert.equal(new Set(first.team.map((entry) => entry.id)).size, first.team.length);
 });
 
-test("all 72 original gym teams can be generated from the local species data", () => {
+test("all configured gym and equivalent teams can be generated from the local species data", () => {
   const species = pokedex.map((entry) => ({
     id: Number(entry.serial),
     name: entry.slug,
@@ -43,14 +54,14 @@ test("all 72 original gym teams can be generated from the local species data", (
   let teamCount = 0;
 
   for (let generation = 1; generation <= 9; generation += 1) {
-    for (let index = 0; index < 8; index += 1) {
+    for (let index = 0; index < generations.generations[generation - 1].leaders.length; index += 1) {
       const { team } = generations.createTeam(species, generation, index);
-      assert.ok(team.length >= 2, `generation ${generation}, trainer ${index + 1}`);
+      assert.equal(team.length, generation === 1 ? 5 : 4, `generation ${generation}, trainer ${index + 1}`);
       assert.equal(new Set(team.map((entry) => entry.id)).size, team.length);
-      assert.ok(team.every((entry) => entry.generation === generation && entry.level >= 8));
+      assert.ok(team.every((entry) => entry.level >= 8));
       teamCount += 1;
     }
   }
 
-  assert.equal(teamCount, 72);
+  assert.equal(teamCount, 75);
 });

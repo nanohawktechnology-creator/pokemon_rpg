@@ -1,0 +1,33 @@
+{
+  "healing": [
+    { "id": "potion", "name": "Potion", "quantityEffect": 20, "description": "Restores 20 HP." },
+    { "id": "super-potion", "name": "Super Potion", "quantityEffect": 50, "description": "Restores 50 HP." },
+    { "id": "hyper-potion", "name": "Hyper Potion", "quantityEffect": 200, "description": "Restores up to 200 HP." },
+    { "id": "max-potion", "name": "Max Potion", "quantityEffect": "max", "description": "Fully restores HP." },
+    { "id": "full-restore", "name": "Full Restore", "quantityEffect": "max", "statusEffect": "all", "description": "Fully restores HP and cures status conditions." },
+    { "id": "antidote", "name": "Antidote", "statusEffect": "poisoned", "description": "Cures poison." },
+    { "id": "paralyze-heal", "name": "Paralyze Heal", "statusEffect": "paralyzed", "description": "Cures paralysis." },
+    { "id": "burn-heal", "name": "Burn Heal", "statusEffect": "burned", "description": "Cures a burn." },
+    { "id": "ice-heal", "name": "Ice Heal", "statusEffect": "frozen", "description": "Cures freezing." },
+    { "id": "awakening", "name": "Awakening", "statusEffect": "asleep", "description": "Wakes a sleeping Pokémon." },
+    { "id": "full-heal", "name": "Full Heal", "statusEffect": "all", "description": "Cures any status condition." },
+    { "id": "revive", "name": "Revive", "reviveFraction": 0.5, "description": "Revives a fainted Pokémon with half HP." },
+    { "id": "max-revive", "name": "Max Revive", "reviveFraction": 1, "description": "Revives a fainted Pokémon with full HP." }
+  ],
+  "pokeballs": [
+    { "id": "poke-ball", "name": "Poké Ball", "catchMultiplier": 1 },
+    { "id": "great-ball", "name": "Great Ball", "catchMultiplier": 1.5 },
+    { "id": "ultra-ball", "name": "Ultra Ball", "catchMultiplier": 2 },
+    { "id": "master-ball", "name": "Master Ball", "catchMultiplier": 100 },
+    { "id": "premier-ball", "name": "Premier Ball", "catchMultiplier": 1 },
+    { "id": "net-ball", "name": "Net Ball", "catchMultiplier": 1.5 },
+    { "id": "dive-ball", "name": "Dive Ball", "catchMultiplier": 1.5 },
+    { "id": "nest-ball", "name": "Nest Ball", "catchMultiplier": 1.2 },
+    { "id": "repeat-ball", "name": "Repeat Ball", "catchMultiplier": 1.5 },
+    { "id": "timer-ball", "name": "Timer Ball", "catchMultiplier": 1.5 },
+    { "id": "dusk-ball", "name": "Dusk Ball", "catchMultiplier": 1.5 },
+    { "id": "quick-ball", "name": "Quick Ball", "catchMultiplier": 2 },
+    { "id": "luxury-ball", "name": "Luxury Ball", "catchMultiplier": 1 },
+    { "id": "heal-ball", "name": "Heal Ball", "catchMultiplier": 1 }
+  ]
+}

@@ -366,6 +366,24 @@ h1, h2, h3 { font-family: "Space Grotesk", sans-serif; }
 .battle-arena.lost { border-color: #80606b; }
 .gym-card p { margin: 0 0 7px; }
 .gym-card-art { display: flex; align-items: center; gap: 12px; margin-bottom: 5px; }
+.gym-generation-selector {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(64px, 1fr));
+  gap: 7px;
+  margin-bottom: 18px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.gym-generation-selector .secondary-button { min-height: 58px; margin: 0; padding: 7px 5px; }
+.gym-generation-selector .secondary-button span, .gym-generation-selector .secondary-button small { display: block; }
+.gym-generation-selector .secondary-button small { margin-top: 3px; opacity: .75; }
+.gym-generation-selector .secondary-button.selected { border-color: var(--gold); background: #293149; }
+.gym-preview-team { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.gym-preview-team article { display: grid; justify-items: center; gap: 5px; padding: 10px; border: 1px solid #405677; border-radius: 10px; text-align: center; }
+.gym-preview-team img { width: 72px; height: 72px; object-fit: contain; }
+.gym-preview-team article strong { font-size: 13px; }
+.gym-preview-team article span { color: var(--muted); font-size: 10px; }
+.gym-preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .trainer-portrait-art { display: block; width: 52px; height: 52px; flex: 0 0 auto; border: 1px solid #7186a5; border-radius: 17px; box-shadow: 0 5px 14px #0003; animation: trainerFloat 3s ease-in-out infinite; }
 .badge-art { display: block; width: 42px; height: 42px; }
 .badge-art .badge-shell { stroke: #f5e5bb; stroke-width: 1.5; }
@@ -1404,6 +1422,10 @@ body {
   .shop-item-actions { flex-direction: row; align-items: center; }
   .switch-pokemon-dialog { max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
   .screen:has(.home-layout) { min-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  .gym-generation-selector { grid-template-columns: repeat(9, minmax(68px, 68px)); }
+  .gym-preview-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gym-preview-team img { width: clamp(56px, 20vw, 72px); height: clamp(56px, 20vw, 72px); }
+  .gym-preview-actions { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 380px) {
