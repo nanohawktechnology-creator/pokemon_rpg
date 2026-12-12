@@ -828,12 +828,10 @@ function renderGymPanel(profile) {
   const challenges = region.leaders.map((leader, index) => {
     const earned = badges.includes(index);
     const status = earned ? "Badge earned" : isUnlocked ? "Available" : "Locked";
-    return `<article class="game-card gym-card" data-gym-card data-generation="${region.generation}" data-challenge-index="${index}">
-      <div class="gym-leader-information"><strong>${escapeHTML(leader.location)}</strong><span>Leader: ${escapeHTML(leader.name)}</span><small>${escapeHTML(leader.gym)}</small><small>${escapeHTML(leader.type)} specialist</small><span class="gym-lock-status">${isUnlocked ? status : `🔒 ${status}`}</span></div>
+    return `<article class="gym-leader-row" data-gym-card data-generation="${region.generation}" data-challenge-index="${index}">
+      <div class="gym-leader-information"><strong>${escapeHTML(leader.gym)}</strong><span>Leader: ${escapeHTML(leader.name)}</span><small>${escapeHTML(leader.location)} · ${escapeHTML(leader.type)} specialist</small><span class="gym-lock-status">${isUnlocked ? status : `🔒 ${status}`}</span><button class="gym-details-button" data-action="challenge-gym" data-generation="${region.generation}" data-challenge-index="${index}">${earned ? "Review Gym" : "Gym details"}</button></div>
       <div class="gym-leader-image">${renderTrainerPortrait(region.generation, index, leader.name)}</div>
       <div class="gym-card-badge"><strong>${escapeHTML(leader.badge)}</strong>${renderBadgeArtwork(region.generation, index, earned)}</div>
-      <div class="gym-roster" aria-live="polite"><span class="gym-roster-loading">Loading canonical team...</span></div>
-      <button class="secondary-button" data-action="challenge-gym" data-generation="${region.generation}" data-challenge-index="${index}">${earned ? "Review Gym" : "Gym details"}</button>
     </article>`;
   }).join("");
   const nextRequirement = !isUnlocked
@@ -842,7 +840,7 @@ function renderGymPanel(profile) {
     ? `Win 8 challenges and collect at least ${collectionGoal} unique Pokemon to unlock Generation ${region.generation + 1}. Both are required.`
     : "You have reached the final generation.";
   const generationSelector = `<div class="gym-generation-selector" aria-label="Select Pokémon generation">${GENERATION_CHALLENGES.map((entry) =>
-    `<button class="secondary-button${entry.generation === selectedGeneration ? " selected" : ""}" data-action="select-gym-generation" data-generation="${entry.generation}" aria-current="${entry.generation === selectedGeneration ? "true" : "false"}"><span>GEN ${entry.roman}</span><small>${entry.generation <= profile.unlockedGeneration ? "✓ Unlocked" : "🔒 Locked"}</small></button>`
+    `<button class="gym-generation-button${entry.generation === selectedGeneration ? " selected" : ""}" data-action="select-gym-generation" data-generation="${entry.generation}" aria-label="Generation ${entry.generation}, ${entry.region}, ${entry.generation <= profile.unlockedGeneration ? "unlocked" : "locked"}" aria-current="${entry.generation === selectedGeneration ? "true" : "false"}"><span>GEN. ${entry.roman}</span><small>${entry.generation <= profile.unlockedGeneration ? "✓" : "🔒"}</small></button>`
   ).join("")}</div>`;
   const configOptions = gymPreview?.leader.configurations?.map((configuration, index) =>
     `<button class="secondary-button${index === gymPreview.configurationIndex ? " selected" : ""}" data-action="select-gym-configuration" data-configuration="${index}" data-generation="${selectedGeneration}" data-challenge-index="${gymPreview.challengeIndex}">${escapeHTML(configuration.name)}</button>`
@@ -852,12 +850,13 @@ function renderGymPanel(profile) {
     : "";
   return `<section class="panel generation-progress">
     ${generationSelector}
+    <h1 class="gym-screen-title">Gyms</h1>
     <span class="eyebrow">${escapeHTML(region.league)}</span>
-    <h2>${region.generation === 7 ? "Alola Island Challenges" : `Gym Leaders of ${escapeHTML(region.region)}`}</h2>
+    <h2 class="gym-region-heading">${region.generation === 7 ? "Alola Island Challenges" : `Gym Leaders of ${escapeHTML(region.region)}`}</h2>
     <div class="progress-stats"><span class="stat-chip">${Math.min(badges.length, 8)}/8 ${region.generation === 7 ? "challenges" : "badges"}</span><span class="stat-chip">${pokemonCount}/${collectionGoal} unique Pokemon</span>${!isUnlocked ? `<span class="stat-chip generation-locked">🔒 Locked</span>` : ""}</div>
     <p class="helper-text">${nextRequirement}</p>
   </section>${preview}
-  <div class="game-cards gym-grid">${challenges}</div>
+  <div class="gym-grid" aria-label="${region.generation === 7 ? "Island challenges" : "Gym Leaders"}">${challenges}</div>
   <p class="source-reference">Trainer identities and badge artwork are original. Teams are generated from the local Pokédex and do not copy source-game rosters.</p>`;
 }
 
@@ -2195,6 +2194,11 @@ function renderMainNavigation(profile) {
     { id: "pokemon", icon: "🔴", label: "Pokémons" },
     { id: "trainer", icon: "🧢", label: "Trainer" }
   ];
+  if (activeView === "gyms") {
+    navigation[1] = { ...navigation[1], icon: "🛡️" };
+    navigation[2] = { ...navigation[2], icon: '<img class="main-nav-pokeball-icon" src="icons/pokeball-classic-64.png" alt="">' };
+    navigation.push({ id: "gym-settings", icon: "⚙️", label: "Settings", action: "settings" });
+  }
   let submenu = "";
   if (section === "maps") {
     submenu = LOCATIONS.map((location, index) => `<button class="main-subnav-button${profile.currentMap === location.name ? " active" : ""}" data-action="choose-map" data-map="${escapeHTML(location.name)}" title="Enter ${["Forest", "Fire", "Mansion", "Factory", "Ice", "Cave"][index]}"><span>${location.icon}</span>${["Forest", "Fire", "Mansion", "Factory", "Ice", "Cave"][index]}</button>`).join("");
@@ -2220,7 +2224,7 @@ function renderMainNavigation(profile) {
   }
   return `<div class="game-navigation">
     <nav class="main-navigation" aria-label="Main game navigation">
-      ${navigation.map(({ id, icon, label }) => `<button class="main-nav-button${section === id ? " active" : ""}" data-action="navigate-section" data-section="${id}" title="${label}" aria-current="${section === id ? "page" : "false"}"><span class="main-nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join("")}
+      ${navigation.map(({ id, icon, label, action }) => `<button class="main-nav-button${section === id ? " active" : ""}" data-action="${action || "navigate-section"}"${action ? "" : ` data-section="${id}"`} title="${label}" aria-current="${section === id ? "page" : "false"}"><span class="main-nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`).join("")}
     </nav>
     ${submenu ? `<nav class="main-subnavigation main-subnavigation-${section}" aria-label="${navigation.find((item) => item.id === section)?.label} sections">${submenu}</nav>` : ""}
   </div>`;
@@ -2240,7 +2244,7 @@ function renderGameHub(view = activeView, pokemonTab = activePokemonTab, trainer
     dashboard: "Adventure",
     maps: "Maps",
     battles: "Battles",
-    gyms: "Gym Challenges",
+    gyms: "Gyms",
     pokemon: "Pokemon",
     center: "Pokemon Center",
     trainer: "Trainer"
