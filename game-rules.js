@@ -57,6 +57,20 @@
     };
   }
 
+  function trainerCoinReward(playerLevel, opponentLevel, rewards = {}) {
+    const player = Number(playerLevel);
+    const opponent = Number(opponentLevel);
+    if (!Number.isFinite(player) || !Number.isFinite(opponent)) {
+      throw new TypeError("Trainer battle levels must be finite numbers");
+    }
+
+    const difference = player - opponent;
+    if (difference <= -5) return Number.isFinite(rewards.atLeastFiveLower) ? rewards.atLeastFiveLower : 375;
+    if (difference === 0) return Number.isFinite(rewards.equalLevel) ? rewards.equalLevel : 250;
+    if (difference >= 5) return Number.isFinite(rewards.atLeastFiveHigher) ? rewards.atLeastFiveHigher : 125;
+    return Number.isFinite(rewards.withinFourLevels) ? rewards.withinFourLevels : null;
+  }
+
   function hitChance(accuracy, accuracyStage = 0, evasionStage = 0) {
     if (accuracy === null || accuracy === undefined) return 100;
     const baseAccuracy = Math.max(0, Math.min(100, Number(accuracy) || 0));
@@ -126,6 +140,7 @@
   const rules = Object.freeze({
     experienceToNextLevel,
     battleExperience,
+    trainerCoinReward,
     hitChance,
     typeEffectiveness,
     canUseHealingItem,

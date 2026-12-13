@@ -16,6 +16,18 @@ test("battle experience scales with opponent level and encounter type", () => {
   assert.ok(GameRules.battleExperience(10, "gym").player > GameRules.battleExperience(10, "trainer").player);
 });
 
+test("trainer coin rewards only define the requested level differences", () => {
+  const rewards = [
+    GameRules.trainerCoinReward(15, 20),
+    GameRules.trainerCoinReward(20, 20),
+    GameRules.trainerCoinReward(25, 20)
+  ];
+  assert.deepEqual(rewards, [375, 250, 125]);
+  assert.equal(rewards.reduce((total, reward) => total + reward, 0), 750);
+  assert.equal(GameRules.trainerCoinReward(19, 20), null);
+  assert.equal(GameRules.trainerCoinReward(19, 20, { withinFourLevels: 80 }), 80);
+});
+
 test("move accuracy is a bounded percentage and respects stages", () => {
   assert.equal(GameRules.hitChance(75), 75);
   assert.equal(GameRules.hitChance(75, 1, 0), 100);

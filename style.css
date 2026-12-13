@@ -862,8 +862,31 @@ body {
 .hub-main { padding: 10px 0; }
 .view-dashboard .game-navigation { margin-bottom: 10px; }
 
-.trainer-tier-grid, .coin-package-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+.trainer-tier-grid, .coin-package-grid, .battle-selection { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 .trainer-tier-card .helper-text { margin: 0; }
+.battle-category-card { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+.battle-category-card h2 { margin: 8px 0; }
+.battle-category-card p { flex: 1; }
+.battle-category-card .primary-button { width: 100%; }
+.trainer-list-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; margin-top: 12px; }
+.trainer-preview-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 16px 0; }
+.trainer-preview-team article { min-width: 0; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 10px; border: 1px solid #405677; border-radius: 10px; background: #17243a; text-align: center; }
+.trainer-preview-team img, .trainer-defeated-list img { width: 56px; height: 56px; object-fit: contain; }
+.trainer-preview-team strong { overflow-wrap: anywhere; }
+.trainer-preview-team span, .trainer-preview-team small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.trainer-preview-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.trainer-result-card h2 { margin: 6px 0; }
+.trainer-result-card > p { line-height: 1.5; }
+.trainer-defeated-list { display: grid; gap: 8px; margin: 16px 0; }
+.trainer-defeated-list article { min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #405677; border-radius: 9px; background: #17243a; }
+.trainer-defeated-list article > span { min-width: 0; flex: 1; display: grid; gap: 4px; }
+.trainer-defeated-list small { color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.trainer-defeated-list article > b { flex: 0 0 auto; color: var(--gold); font-size: 11px; text-align: right; }
+.trainer-reward-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin: 12px 0; padding: 12px; border: 1px solid #405677; border-radius: 9px; background: #111c2e; }
+.trainer-reward-summary span { display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
+.trainer-reward-summary strong { color: var(--gold); font-size: 18px; }
+.trainer-result-card > .primary-button, .trainer-result-card > .secondary-button { width: 100%; }
+.trainer-result-card > .notice { margin: 12px 0; }
 .coin-package-card { padding: 18px; border: 1px solid #30415b; border-radius: 12px; background: #17243a; }
 .coin-package-card h3 { margin: 8px 0; }
 .coin-package-card > strong { color: var(--gold); }
@@ -945,7 +968,10 @@ body {
   .main-nav-button { min-height: 56px; flex-direction: column; gap: 3px; padding: 5px; font-size: 11px; }
   .main-nav-icon { font-size: 24px; }
   .main-subnavigation { justify-content: flex-start; }
-  .trainer-tier-grid, .coin-package-grid { grid-template-columns: 1fr; }
+  .trainer-tier-grid, .coin-package-grid, .battle-selection { grid-template-columns: 1fr; }
+  .trainer-preview-team { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trainer-preview-actions { grid-template-columns: 1fr; }
+  .trainer-defeated-list article > b { max-width: 76px; white-space: normal; }
   .team-slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 450px) {
