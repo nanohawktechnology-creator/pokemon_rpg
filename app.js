@@ -1262,22 +1262,10 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
       });
       if (reward !== null) battle.pendingReward += reward;
     }
-    const opponentCount = battle.opponentRoster?.length || battle.opponentTeam.length;
-    if (battle.opponentIndex + 1 < opponentCount) {
-      battle.opponentIndex += 1;
-      const nextOpponent = battle.opponentRoster[battle.opponentIndex];
-      const nextMaxHp = getPokemonMaxHp(nextOpponent.level);
-      battle.opponent = {
-        name: nextOpponent.name,
-        level: nextOpponent.level,
-        id: nextOpponent.id,
-        types: nextOpponent.types,
-        hp: nextMaxHp,
-        maxHp: nextMaxHp
-      };
+    const nextBattleState = GameRules.nextTrainerBattleState(battle, getPokemonMaxHp);
+    if (nextBattleState) {
+      Object.assign(battle, nextBattleState);
       battle.message = `${battle.player.name} used ${battle.lastMove}. ${battle.isGym ? battle.leader : battle.trainerName} sent out ${battle.opponent.name}!`;
-      battle.turn += 1;
-      battle.resolvingTurn = false;
       renderGameHub("battles");
       return;
     }

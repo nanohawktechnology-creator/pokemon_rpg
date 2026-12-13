@@ -16,6 +16,38 @@ test("battle experience scales with opponent level and encounter type", () => {
   assert.ok(GameRules.battleExperience(10, "gym").player > GameRules.battleExperience(10, "trainer").player);
 });
 
+test("advancing to the next trainer Pokémon resets the action menu", () => {
+  const battle = {
+    opponentIndex: 0,
+    opponentRoster: [
+      { name: "Geodude", level: 10, id: 74, types: ["rock", "ground"] },
+      { name: "Onix", level: 12, id: 95, types: ["rock", "ground"] }
+    ],
+    menu: "moves",
+    turn: 3,
+    resolvingTurn: true
+  };
+
+  assert.deepEqual(GameRules.nextTrainerBattleState(battle, (level) => level * 4), {
+    opponentIndex: 1,
+    opponent: {
+      name: "Onix",
+      level: 12,
+      id: 95,
+      types: ["rock", "ground"],
+      hp: 48,
+      maxHp: 48
+    },
+    menu: "",
+    turn: 4,
+    resolvingTurn: false
+  });
+  assert.equal(GameRules.nextTrainerBattleState({
+    ...battle,
+    opponentIndex: 1
+  }, (level) => level * 4), null);
+});
+
 test("trainer coin rewards only define the requested level differences", () => {
   const rewards = [
     GameRules.trainerCoinReward(15, 20),

@@ -57,6 +57,31 @@
     };
   }
 
+  function nextTrainerBattleState(battle, maxHpForLevel) {
+    if (typeof maxHpForLevel !== "function") {
+      throw new TypeError("maxHpForLevel must be a function");
+    }
+    const nextIndex = battle.opponentIndex + 1;
+    if (nextIndex >= battle.opponentRoster.length) return null;
+
+    const nextOpponent = battle.opponentRoster[nextIndex];
+    const maxHp = maxHpForLevel(nextOpponent.level);
+    return {
+      opponentIndex: nextIndex,
+      opponent: {
+        name: nextOpponent.name,
+        level: nextOpponent.level,
+        id: nextOpponent.id,
+        types: nextOpponent.types,
+        hp: maxHp,
+        maxHp
+      },
+      menu: "",
+      turn: battle.turn + 1,
+      resolvingTurn: false
+    };
+  }
+
   function trainerCoinReward(playerLevel, opponentLevel, rewards = {}) {
     const player = Number(playerLevel);
     const opponent = Number(opponentLevel);
@@ -163,6 +188,7 @@
   const rules = Object.freeze({
     experienceToNextLevel,
     battleExperience,
+    nextTrainerBattleState,
     trainerCoinReward,
     buildMoveSet,
     hitChance,
