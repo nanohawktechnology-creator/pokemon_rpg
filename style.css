@@ -1211,7 +1211,25 @@ body {
 .battle-menu-item span { color: #425461; font-size: 11px; }
 .battle-menu-back { width: min(100%, 180px); justify-self: center; }
 .battle-menu-empty { grid-column: 1 / -1; margin: 6px; color: #354c58; font-size: 13px; text-align: center; }
+.battle-move-view { grid-column: 1 / -1; min-width: 0; display: grid; gap: 10px; }
+.battle-move-grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.battle-move-button { min-width: 0; min-height: 92px; display: grid; align-content: center; justify-content: stretch; gap: 4px; overflow-wrap: anywhere; border-radius: 12px; }
+.battle-move-button strong { font-size: 13px; }
+.battle-move-button span { color: #425461; font-size: 10px; }
+.battle-move-empty { color: #70808a; background: #d7dfe2; cursor: not-allowed; }
+.battle-move-view .battle-menu-back { width: 100%; justify-self: stretch; }
+.battle-move-retry { width: 100%; }
 .wild-battle .battle-message { min-height: 76px; margin: 10px 0; padding: 15px 12px; }
+
+.move-editor { min-width: 0; margin-bottom: 14px; }
+.move-editor > p { line-height: 1.5; }
+.move-editor-grid { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.move-editor-slot { min-width: 0; display: grid; gap: 5px; color: var(--muted); font-size: 11px; }
+.move-editor-slot select { width: 100%; min-width: 0; }
+.move-editor-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.move-editor-actions button { min-width: 0; overflow-wrap: anywhere; }
+.move-editor-error { color: #ffb1a6; font-size: 12px; }
+.change-moves-button { flex: 1 1 100%; }
 
 @media (max-width: 450px) {
   .map-detail-panel { padding: 13px; }
@@ -1750,7 +1768,7 @@ body {
 
 @media (max-width: 450px) {
   .view-gyms { width: 100%; }
-  .view-gyms .game-navigation { position: sticky; top: 0; margin: 0 0 6px; padding: 5px 6px; }
+  .view-gyms .game-navigation { position: sticky; top: env(safe-area-inset-top, 0px); margin: 0 0 6px; padding: 5px 6px; }
   .view-gyms .main-navigation { position: static; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .view-gyms .main-nav-button { min-height: 48px; font-size: 9px; }
   .view-gyms .main-nav-icon { font-size: 20px; }

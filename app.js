@@ -314,6 +314,7 @@ const evolutionChainCache = new Map();
 const pokemonMoveCache = new Map();
 const moveDetailsCache = new Map();
 let trainerBattle = null;
+let moveEditor = null;
 let pendingEvolution = null;
 
 function getProfiles() {
@@ -665,6 +666,12 @@ function getActiveProfile() {
   return getProfiles().find((profile) => profile.id === activeProfileId) || null;
 }
 
+function hasBattleInProgress(profileId) {
+  const isInProgress = (battle) => battle?.profileId === profileId &&
+    (battle.status === "active" || battle.status === "switch" || battle.resolvingTurn);
+  return isInProgress(trainerBattle) || isInProgress(wildBattle);
+}
+
 function updateActiveProfile(changes) {
   const profiles = getProfiles();
   const index = profiles.findIndex((profile) => profile.id === activeProfileId);
@@ -868,7 +875,7 @@ function renderGymPanel(profile) {
     ? `Win 8 challenges and collect at least ${collectionGoal} unique Pokemon to unlock Generation ${region.generation + 1}. Both are required.`
     : "You have reached the final generation.";
   const generationSelector = `<div class="gym-generation-selector" aria-label="Select Pokémon generation">${GENERATION_CHALLENGES.map((entry) =>
-    `<button class="gym-generation-button${entry.generation === selectedGeneration ? " selected" : ""}" data-action="select-gym-generation" data-generation="${entry.generation}" aria-label="Generation ${entry.generation}, ${entry.region}, ${entry.generation <= profile.unlockedGeneration ? "unlocked" : "locked"}" aria-current="${entry.generation === selectedGeneration ? "true" : "false"}"><span>GEN ${entry.generation}</span><small>${entry.generation <= profile.unlockedGeneration ? "✓" : "🔒"}</small></button>`
+    `<button class="gym-generation-button${entry.generation === selectedGeneration ? " selected" : ""}" data-action="select-gym-generation" data-generation="${entry.generation}" aria-label="Generation ${entry.generation}, ${entry.region}, ${entry.generation <= profile.unlockedGeneration ? "unlocked" : "locked"}" aria-current="${entry.generation === selectedGeneration ? "true" : "false"}"><span>GEN. ${entry.roman}</span><small>${entry.generation <= profile.unlockedGeneration ? "✓" : "🔒"}</small></button>`
   ).join("")}</div>`;
   const configOptions = gymPreview?.leader.configurations?.map((configuration, index) =>
     `<button class="secondary-button${index === gymPreview.configurationIndex ? " selected" : ""}" data-action="select-gym-configuration" data-configuration="${index}" data-generation="${selectedGeneration}" data-challenge-index="${gymPreview.challengeIndex}">${escapeHTML(configuration.name)}</button>`
@@ -943,6 +950,27 @@ function renderTrainerDefeat(battle) {
       <button class="secondary-button" data-action="return-trainer-selection">Return to Trainer selection</button>
     </div>
   </section>`;
+}
+
+function renderBattleMoveView(moves, action, backAction, loading, error) {
+  const slots = Array.from({ length: 4 }, (_, index) => {
+    const move = moves[index];
+    if (!move) {
+      return `<button class="battle-menu-item battle-move-button battle-move-empty" disabled aria-label="Empty move slot ${index + 1}"><strong>Empty slot</strong></button>`;
+    }
+    const pp = Number.isFinite(move.pp) ? move.pp : 20;
+    return `<button class="battle-menu-item battle-move-button" data-action="${action}" data-move="${escapeHTML(move.name)}"${pp <= 0 || loading ? " disabled" : ""}>
+      <strong>${escapeHTML(formatPokemonName(move.name))}</strong>
+      <span>${escapeHTML(formatPokemonName(move.type || "normal"))} · ${escapeHTML(formatPokemonName(move.category || "physical"))}</span>
+      <small>Power ${Number.isFinite(move.power) ? move.power : "—"} · Accuracy ${Number.isFinite(move.accuracy) ? move.accuracy : "—"} · PP ${pp}/${Number.isFinite(move.maxPp) ? move.maxPp : pp}</small>
+    </button>`;
+  }).join("");
+  return `<div class="battle-move-view" aria-live="polite">
+    ${loading ? `<p class="battle-menu-empty">Loading learned moves…</p>` : ""}
+    ${error ? `<p class="move-editor-error">Learned moves couldn’t be loaded. Check your connection and retry.</p><button class="secondary-button battle-move-retry" data-action="${error.retryAction}">Retry</button>` : ""}
+    <div class="battle-move-grid">${slots}</div>
+    <button class="battle-menu-back" data-action="${backAction}">Back</button>
+  </div>`;
 }
 
 function renderTrainerBattle(profile) {
@@ -1035,10 +1063,7 @@ function renderTrainerBattle(profile) {
   const menuContent = menu.startsWith("heal:")
     ? `${healingOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="heal-battle-pokemon" data-index="${index}" data-item="${escapeHTML(menu.slice(5))}">${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("") || `<p class="battle-menu-empty">No Pokémon in your team can use this item.</p>`}<button class="battle-menu-back" data-action="close-trainer-menu">Back</button>`
     : menu === "moves"
-    ? `${knownMoves.slice(0, 4).map((move) => {
-      const pp = Number.isFinite(move.pp) ? move.pp : 20;
-      return `<button class="battle-menu-item battle-move-button" data-action="trainer-battle-attack" data-move="${escapeHTML(move.name)}"${pp <= 0 ? " disabled" : ""}><strong>${escapeHTML(formatPokemonName(move.name))}</strong><span>${escapeHTML(formatPokemonName(move.type || "normal"))} · ${escapeHTML(formatPokemonName(move.category || "physical"))}</span><small>Power ${Number.isFinite(move.power) ? move.power : "—"} · Accuracy ${Number.isFinite(move.accuracy) ? move.accuracy : "—"} · PP ${pp}/${Number.isFinite(move.maxPp) ? move.maxPp : pp}</small></button>`;
-    }).join("")}${knownMoves.length ? "" : `<button class="battle-menu-item" data-action="load-trainer-moves">Load learned moves</button>`}<button class="battle-menu-back" data-action="close-trainer-menu">Back</button>`
+    ? renderBattleMoveView(knownMoves, "trainer-battle-attack", "close-trainer-menu", battle.movesLoading, battle.movesError ? { retryAction: "load-trainer-moves" } : null)
     : menu === "bag"
       ? `${SHOP_ITEMS.filter((item) => item.category === "healing" && profile.inventory[item.id] > 0).map((item) => `<button class="battle-menu-item" data-action="use-battle-healing-item" data-item="${item.id}">${escapeHTML(item.name)} <span>× ${profile.inventory[item.id]}</span></button>`).join("") || `<p class="battle-menu-empty">No healing items in your Bag.</p>`}<button class="battle-menu-back" data-action="close-trainer-menu">Back</button>`
       : menu === "pokemon"
@@ -1458,13 +1483,7 @@ function renderWildBattle(profile, encounter, battle) {
   const activeMenu = isActive && menu.startsWith("heal:")
     ? `${healingOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="heal-battle-pokemon" data-index="${index}" data-item="${escapeHTML(menu.slice(5))}">${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("") || `<p class="battle-menu-empty">No Pokémon in your team can use this item.</p>`}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
     : isActive && menu === "moves"
-    ? `${knownMoves.map((move) => {
-      const pp = Number.isFinite(move.pp) ? move.pp : 20;
-      return `<button class="battle-menu-item battle-move-button" data-action="wild-attack" data-move="${escapeHTML(move.name)}"${pp <= 0 ? " disabled" : ""}>
-        <strong>${escapeHTML(formatPokemonName(move.name))}</strong><span>${escapeHTML(formatPokemonName(move.type || "normal"))} · ${escapeHTML(formatPokemonName(move.category || "physical"))}</span>
-        <small>Power ${Number.isFinite(move.power) ? move.power : "—"} · Accuracy ${Number.isFinite(move.accuracy) ? move.accuracy : "—"} · PP ${pp}/${Number.isFinite(move.maxPp) ? move.maxPp : pp}</small>
-      </button>`;
-    }).join("")}${knownMoves.length ? "" : `<button class="battle-menu-item" data-action="load-wild-moves">Load learned moves</button>`}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
+    ? renderBattleMoveView(knownMoves, "wild-attack", "close-wild-menu", battle.movesLoading, battle.movesError ? { retryAction: "load-wild-moves" } : null)
     : isActive && menu === "bag"
     ? `${healingItems.map((item) => `<button class="battle-menu-item" data-action="use-battle-healing-item" data-item="${item.id}">${escapeHTML(item.name)} <span>× ${profile.inventory[item.id]}</span></button>`).join("")}${availableBalls.map((ball) => `<button class="battle-menu-item" data-action="catch-pokemon" data-ball="${ball.id}">${escapeHTML(ball.name)} <span>× ${profile.inventory[ball.id]}</span></button>`).join("") || `<p class="battle-menu-empty">Your Bag has no Poke Balls.</p><button class="battle-menu-item" data-action="open-mart">Buy Poke Balls</button>`}<button class="battle-menu-back" data-action="close-wild-menu">Back</button>`
     : isActive && menu === "pokemon"
@@ -1850,6 +1869,62 @@ function showEvolutionPopup(member, option, onYes) {
   document.body.append(overlay);
 }
 
+function moveEditorHasChanges() {
+  if (!moveEditor) return false;
+  const current = moveEditor.currentMoves.map((move) => move.name);
+  const selected = moveEditor.selectedMoves.filter(Boolean);
+  return current.length !== selected.length || current.some((name, index) => name !== selected[index]);
+}
+
+function renderMoveEditor(profile) {
+  if (!moveEditor || moveEditor.profileId !== profile.id) return "";
+  const pokemon = profile.caught[moveEditor.caughtIndex];
+  if (!pokemon) return "";
+  if (moveEditor.loading) {
+    return `<section class="panel move-editor" aria-live="polite"><h2>Change moves · ${escapeHTML(pokemon.name)}</h2><p>Loading available level-up moves…</p></section>`;
+  }
+  if (moveEditor.error) {
+    return `<section class="panel move-editor" aria-live="polite">
+      <h2>Change moves · ${escapeHTML(pokemon.name)}</h2>
+      <p class="move-editor-error">Available moves couldn’t be loaded. Check your connection and retry.</p>
+      <div class="move-editor-actions">
+        <button class="primary-button" data-action="retry-pokemon-moves" data-index="${moveEditor.caughtIndex}">Retry</button>
+        <button class="secondary-button" data-action="cancel-move-editor">Cancel</button>
+      </div>
+    </section>`;
+  }
+
+  const hasBattle = hasBattleInProgress(profile.id);
+  const changed = moveEditorHasChanges();
+  const selectedNames = moveEditor.selectedMoves;
+  const nonEmptyNames = selectedNames.filter(Boolean);
+  const unique = new Set(nonEmptyNames).size === nonEmptyNames.length;
+  const choices = moveEditor.availableMoves;
+  const slots = Array.from({ length: 4 }, (_, index) => {
+    const selected = selectedNames[index] || "";
+    const usedElsewhere = selectedNames.filter((name, slot) => slot !== index && name);
+    const options = choices.filter((move) => !usedElsewhere.includes(move.name) || move.name === selected);
+    return `<label class="move-editor-slot" for="move-editor-slot-${index + 1}">
+      <span>Move slot ${index + 1}</span>
+      <select class="language-select" id="move-editor-slot-${index + 1}" data-move-editor-slot="${index}" aria-label="Move slot ${index + 1}">
+        <option value="">Empty slot</option>
+        ${options.map((move) => `<option value="${escapeHTML(move.name)}"${move.name === selected ? " selected" : ""}>${escapeHTML(formatPokemonName(move.name))} · ${escapeHTML(formatPokemonName(move.type))} · ${escapeHTML(formatPokemonName(move.category))} · Power ${move.power} · Acc. ${move.accuracy ?? "—"}</option>`).join("")}
+      </select>
+    </label>`;
+  }).join("");
+  return `<section class="panel move-editor" aria-labelledby="move-editor-title">
+    <h2 id="move-editor-title">Change moves · ${escapeHTML(pokemon.name)}</h2>
+    <p>Choose up to four attacking level-up moves learned by Level ${pokemon.level}. Saving a changed set costs 2500 coins; Cancel is free.</p>
+    ${choices.length ? `<div class="move-editor-grid">${slots}</div>` : `<p>No attacking level-up moves are available at this level.</p>`}
+    ${hasBattle ? `<p class="move-editor-error">Moves can’t be changed while a battle is in progress.</p>` : ""}
+    ${profile.coins < 2500 && changed ? `<p class="move-editor-error">You need 2500 coins to save these changes.</p>` : ""}
+    <div class="move-editor-actions">
+      <button class="primary-button" data-action="save-pokemon-moves"${!choices.length || !changed || !unique || hasBattle || profile.coins < 2500 ? " disabled" : ""}>Save changed moves · 2500 coins</button>
+      <button class="secondary-button" data-action="cancel-move-editor">Cancel</button>
+    </div>
+  </section>`;
+}
+
 function renderPokemonPanel(profile) {
   const team = profile.team;
   let content = "";
@@ -1868,7 +1943,7 @@ function renderPokemonPanel(profile) {
     </div>`;
   } else if (activePokemonTab === "team") {
     const team = profile.team.map((name) => profile.caught.find((item) => item.name === name)).filter(Boolean);
-    content = `<div class="team-slot-grid">${Array.from({ length: 6 }, (_, index) => {
+    content = `${renderMoveEditor(profile)}<div class="team-slot-grid">${Array.from({ length: 6 }, (_, index) => {
       const member = team[index];
       if (!member) return `<article class="team-slot empty-team-slot"><span class="team-slot-number">Slot ${index + 1}</span><p>Empty team slot</p><button class="secondary-button" data-action="pokemon-tab" data-tab="owned">Add Pokémon</button></article>`;
       const caughtIndex = profile.caught.indexOf(member);
@@ -1890,6 +1965,7 @@ function renderPokemonPanel(profile) {
           <button class="text-button" data-action="team-move" data-index="${index}" data-direction="1"${index === team.length - 1 ? " disabled" : ""} aria-label="Move ${escapeHTML(member.name)} later">↓</button>
           <button class="secondary-button" data-action="team-remove" data-species="${escapeHTML(member.name)}"${team.length <= 1 ? " disabled" : ""}>Remove</button>
           <button class="secondary-button" data-action="owned-detail" data-index="${caughtIndex}">Info</button>
+          <button class="secondary-button change-moves-button" data-action="change-pokemon-moves" data-index="${caughtIndex}">Change moves (2500 coins)</button>
           ${member.id ? `<button class="secondary-button pokemon-info-button" data-action="pokemon-info" data-id="${member.id}" aria-label="Information about ${escapeHTML(member.name)}">ⓘ</button>` : ""}
         </div>
       </article>`;
@@ -2500,6 +2576,127 @@ async function loadBattleMoves(pokemonId, level) {
   }));
 }
 
+async function loadAvailableLevelUpMoves(pokemonId, level) {
+  const id = Number(pokemonId);
+  if (!Number.isInteger(id) || id < 1 || id > MAX_POKEMON_ID) {
+    throw new Error("This Pokémon has no valid Pokédex number.");
+  }
+  if (!pokemonMoveCache.has(id)) {
+    pokemonMoveCache.set(id, fetch(`${POKEMON_API}/pokemon/${id}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Pokémon move request failed with status ${response.status}`);
+        return response.json();
+      })
+      .then((pokemon) => pokemon.moves.flatMap(({ move, version_group_details }) => {
+        const learnLevels = version_group_details
+          .filter((entry) => entry.move_learn_method?.name === "level-up")
+          .map((entry) => entry.level_learned_at)
+          .filter((learnLevel) => Number.isInteger(learnLevel) && learnLevel >= 0);
+        return learnLevels.length ? [{ name: move.name, level: Math.min(...learnLevels) }] : [];
+      }))
+      .catch((error) => {
+        pokemonMoveCache.delete(id);
+        throw error;
+      }));
+  }
+
+  const learnedNames = [...new Set((await pokemonMoveCache.get(id))
+    .filter((move) => move.level <= level)
+    .sort((a, b) => a.level - b.level)
+    .map((move) => move.name))];
+  if (!learnedNames.length) return [];
+  const types = dexEntries?.find((entry) => entry.id === id)?.types || [];
+  const moves = [];
+  for (let offset = 0; offset < learnedNames.length; offset += 8) {
+    const batch = await Promise.all(learnedNames.slice(offset, offset + 8).map(loadMoveDetails));
+    moves.push(...batch.filter((move) => GameDatabase.isAttackingMove(move)));
+  }
+  return moves.sort((a, b) => Number(types.includes(b.type)) - Number(types.includes(a.type)))
+    .map((move) => ({ ...move, maxPp: move.pp, pp: move.pp }));
+}
+
+async function loadMoveEditorOptions(profile, caughtIndex) {
+  const pokemon = profile.caught[caughtIndex];
+  if (!pokemon) throw new Error("This Pokémon is no longer in the collection.");
+  const availableMoves = await loadAvailableLevelUpMoves(pokemon.id, pokemon.level);
+  const currentMoves = [];
+  for (const move of Array.isArray(pokemon.moves) ? pokemon.moves.slice(0, 4) : []) {
+    const name = typeof move === "string" ? move : move?.name;
+    if (typeof name !== "string" || !name) continue;
+    let details = availableMoves.find((available) => available.name === name);
+    if (!details) {
+      details = typeof move === "object" && Number.isFinite(move.power)
+        ? move
+        : await loadMoveDetails(name);
+      if (!GameDatabase.isAttackingMove(details)) continue;
+    }
+    const maxPp = Number.isFinite(move?.maxPp) ? move.maxPp
+      : Number.isFinite(details.maxPp) ? details.maxPp
+        : Number.isFinite(details.pp) ? details.pp : 20;
+    const normalized = {
+      ...details,
+      maxPp,
+      pp: Number.isFinite(move?.pp) ? move.pp : maxPp
+    };
+    currentMoves.push(normalized);
+    if (!availableMoves.some((available) => available.name === name)) availableMoves.push(normalized);
+  }
+  return {
+    availableMoves,
+    currentMoves,
+    selectedMoves: currentMoves.map((move) => move.name)
+  };
+}
+
+async function loadMovesIntoBattle(profile, battle, kind) {
+  const isWildBattle = kind === "wild";
+  const getBattle = () => isWildBattle ? wildBattle : trainerBattle;
+  const currentBattle = getBattle();
+  const pokemon = profile.caught[battle.player.caughtIndex];
+  if (!pokemon?.id || currentBattle !== battle || battle.status !== "active" || battle.resolvingTurn) return;
+
+  battle.movesLoading = true;
+  battle.movesError = false;
+  renderGameHub(isWildBattle ? "maps" : "battles");
+  try {
+    const storedMoves = Array.isArray(pokemon.moves) ? pokemon.moves.slice(0, 4) : [];
+    const moves = storedMoves.length
+      ? (await Promise.all(storedMoves.map(async (move) => {
+        const name = typeof move === "string" ? move : move?.name;
+        if (typeof name !== "string" || !name) return null;
+        const details = typeof move === "object" && Number.isFinite(move.power) &&
+          typeof move.category === "string" && typeof move.type === "string"
+          ? move
+          : await loadMoveDetails(name);
+        if (!GameDatabase.isAttackingMove(details)) return null;
+        const maxPp = Number.isFinite(move?.maxPp) ? move.maxPp
+          : Number.isFinite(details.pp) ? details.pp : 20;
+        return {
+          ...details,
+          maxPp,
+          pp: Number.isFinite(move?.pp) ? move.pp : maxPp
+        };
+      }))).filter(Boolean)
+      : [];
+    const availableMoves = moves.length ? moves : await loadBattleMoves(pokemon.id, pokemon.level);
+    if (getBattle() !== battle || activeProfileId !== profile.id) return;
+    const latestProfile = getActiveProfile();
+    if (!latestProfile) return;
+    const caught = latestProfile.caught.map((member, index) =>
+      index === battle.player.caughtIndex ? { ...member, moves: availableMoves } : member
+    );
+    battle.movesLoading = false;
+    updateActiveProfile({ caught });
+    renderGameHub(isWildBattle ? "maps" : "battles");
+  } catch (error) {
+    console.error(`Could not load ${kind} battle moves.`, error);
+    if (getBattle() !== battle || activeProfileId !== profile.id) return;
+    battle.movesLoading = false;
+    battle.movesError = true;
+    renderGameHub(isWildBattle ? "maps" : "battles");
+  }
+}
+
 function renderDexContent() {
   const results = screen.querySelector("#dex-results");
   if (results) results.innerHTML = renderDexResults();
@@ -2739,6 +2936,7 @@ async function hydrateGymRosters() {
 }
 
 function openProfile(profile) {
+  moveEditor = null;
   activeProfileId = profile.id;
   activeView = "dashboard";
   activePokemonTab = "owned";
@@ -2915,6 +3113,92 @@ screen.addEventListener("click", async (event) => {
       ownedPokemonDetailsIndex = -1;
       renderGameHub("pokemon", target.dataset.tab);
       break;
+    case "change-pokemon-moves":
+    case "retry-pokemon-moves": {
+      const profile = getActiveProfile();
+      const caughtIndex = Number(target.dataset.index ?? moveEditor?.caughtIndex);
+      if (!profile || !Number.isInteger(caughtIndex) || !profile.caught[caughtIndex]) break;
+      if (hasBattleInProgress(profile.id)) {
+        showNotice("Moves can’t be changed while a battle is in progress.");
+        break;
+      }
+      const request = {
+        profileId: profile.id,
+        caughtIndex,
+        loading: true,
+        error: false,
+        availableMoves: [],
+        currentMoves: [],
+        selectedMoves: []
+      };
+      moveEditor = request;
+      activePokemonTab = "team";
+      renderGameHub("pokemon", "team");
+      try {
+        const options = await loadMoveEditorOptions(profile, caughtIndex);
+        if (moveEditor !== request || activeProfileId !== profile.id) break;
+        moveEditor = { ...request, ...options, loading: false };
+      } catch (error) {
+        console.error("Could not load Pokémon move options.", error);
+        if (moveEditor !== request || activeProfileId !== profile.id) break;
+        moveEditor = { ...request, loading: false, error: true };
+      }
+      renderGameHub("pokemon", "team");
+      break;
+    }
+    case "cancel-move-editor":
+      moveEditor = null;
+      renderGameHub("pokemon", "team");
+      break;
+    case "save-pokemon-moves": {
+      const profile = getActiveProfile();
+      if (!profile || !moveEditor || moveEditor.profileId !== profile.id ||
+        activePokemonTab !== "team" || moveEditor.loading || moveEditor.error) break;
+      if (hasBattleInProgress(profile.id)) {
+        showNotice("Moves can’t be changed while a battle is in progress.");
+        break;
+      }
+      if (profile.coins < 2500) {
+        showNotice("You need 2500 coins to save changed moves.");
+        break;
+      }
+      if (!moveEditorHasChanges()) {
+        showNotice("Choose a different move set before saving.");
+        break;
+      }
+      try {
+        const moves = GameRules.buildMoveSet(
+          moveEditor.selectedMoves,
+          moveEditor.availableMoves,
+          moveEditor.currentMoves
+        );
+        const caught = profile.caught.map((pokemon, index) =>
+          index === moveEditor.caughtIndex ? { ...pokemon, moves } : pokemon
+        );
+        if (caught[moveEditor.caughtIndex] === profile.caught[moveEditor.caughtIndex]) {
+          showNotice("That Pokémon is no longer available.");
+          break;
+        }
+        const coinTransactions = [...(profile.coinTransactions || []), {
+          amount: -2500,
+          reason: `Changed moves for ${profile.caught[moveEditor.caughtIndex].name}`,
+          timestamp: new Date().toISOString()
+        }];
+        updateActiveProfile({
+          caught,
+          coins: profile.coins - 2500,
+          totalCoinsSpent: (profile.totalCoinsSpent || 0) + 2500,
+          coinTransactions
+        });
+        moveEditor = null;
+        renderGameHub("pokemon", "team");
+        showNotice("Move set saved for 2500 coins.", true);
+      } catch (error) {
+        console.error("Could not save the selected Pokémon moves.", error);
+        showNotice("The selected move set is invalid and could not be saved.");
+      }
+      break;
+    }
     case "trainer-tab":
       renderGameHub("trainer", activePokemonTab, target.dataset.tab);
       break;
@@ -3083,27 +3367,15 @@ screen.addEventListener("click", async (event) => {
     case "open-wild-moves": {
       const profile = getActiveProfile();
       if (!profile || !wildBattle || wildBattle.profileId !== profile.id) break;
-      wildBattle = { ...wildBattle, menu: "moves" };
-      renderGameHub("maps");
+      wildBattle = { ...wildBattle, menu: "moves", movesLoading: true, movesError: false };
+      await loadMovesIntoBattle(profile, wildBattle, "wild");
       break;
     }
     case "load-wild-moves": {
       const profile = getActiveProfile();
       if (!profile || !wildBattle || wildBattle.profileId !== profile.id) break;
-      const pokemon = profile.caught[wildBattle.player.caughtIndex];
-      if (!pokemon?.id) break;
-      loadBattleMoves(pokemon.id, pokemon.level).then((moves) => {
-        if (activeProfileId !== profile.id) return;
-        const caught = profile.caught.map((member, index) =>
-          index === wildBattle.player.caughtIndex ? { ...member, moves } : member
-        );
-        updateActiveProfile({ caught });
-        wildBattle = { ...wildBattle, menu: "moves" };
-        renderGameHub("maps");
-      }).catch((error) => {
-        console.error("Could not load wild battle moves.", error);
-        showNotice("Learned moves couldn't be loaded.");
-      });
+      wildBattle = { ...wildBattle, menu: "moves", movesLoading: true, movesError: false };
+      await loadMovesIntoBattle(profile, wildBattle, "wild");
       break;
     }
     case "wild-attack": {
@@ -3426,39 +3698,24 @@ screen.addEventListener("click", async (event) => {
           : target.dataset.action === "open-trainer-bag" ? "bag"
             : target.dataset.action === "open-trainer-pokemon" ? "pokemon" : ""
       };
-      renderGameHub("battles");
+      if (target.dataset.action === "open-trainer-moves") {
+        trainerBattle.movesLoading = true;
+        trainerBattle.movesError = false;
+        await loadMovesIntoBattle(profile, trainerBattle, "trainer");
+      } else {
+        renderGameHub("battles");
+      }
       break;
     }
     case "load-trainer-moves": {
       const profile = getActiveProfile();
-      const battle = trainerBattle;
-      const pokemon = profile && battle?.profileId === profile.id
-        ? profile.caught[battle.player.caughtIndex]
-        : null;
-      if (!profile || !battle || battle.status !== "active" || battle.resolvingTurn || !pokemon?.id || battle.movesLoading) {
+      if (!profile || !trainerBattle || trainerBattle.profileId !== profile.id ||
+        trainerBattle.status !== "active" || trainerBattle.resolvingTurn || trainerBattle.movesLoading) {
         showNotice("Moves are not available for the active battle Pokémon.");
         break;
       }
-      battle.movesLoading = true;
-      renderGameHub("battles");
-      try {
-        const moves = await loadBattleMoves(pokemon.id, pokemon.level);
-        if (trainerBattle !== battle || activeProfileId !== profile.id) break;
-        const latestProfile = getActiveProfile();
-        if (!latestProfile) break;
-        const caught = latestProfile.caught.map((member, index) =>
-          index === battle.player.caughtIndex ? { ...member, moves } : member
-        );
-        battle.movesLoading = false;
-        updateActiveProfile({ caught });
-        if (activeView === "battles") renderGameHub("battles");
-        showNotice(`${pokemon.name}'s learned moves are ready to select.`, true);
-      } catch (error) {
-        console.error("Could not load battle moves.", error);
-        battle.movesLoading = false;
-        if (activeView === "battles") renderGameHub("battles");
-        showNotice("Learned moves couldn't be loaded. Check your internet connection and try again.");
-      }
+      trainerBattle = { ...trainerBattle, menu: "moves", movesLoading: true, movesError: false };
+      await loadMovesIntoBattle(profile, trainerBattle, "trainer");
       break;
     }
     case "switch-trainer-pokemon": {
@@ -3745,6 +4002,15 @@ screen.addEventListener("input", (event) => {
 });
 
 screen.addEventListener("change", (event) => {
+  const moveSlot = event.target.closest?.("[data-move-editor-slot]");
+  if (moveSlot) {
+    const index = Number(moveSlot.dataset.moveEditorSlot);
+    if (moveEditor && Number.isInteger(index) && index >= 0 && index < 4) {
+      moveEditor.selectedMoves[index] = moveSlot.value;
+      renderGameHub("pokemon", "team");
+    }
+    return;
+  }
   if (event.target.id === "language-select") {
     try {
       localStorage.setItem(LANGUAGE_KEY, event.target.value);

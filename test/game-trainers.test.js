@@ -15,6 +15,9 @@ test("generation, badge, and item data cover every region and required inventory
 
 test("gym data provides distinct typed challenge leaders for every generation", () => {
   assert.equal(generations.generations.length, 9);
+  assert.deepEqual(generations.generations.map((entry) => entry.roman), [
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"
+  ]);
   for (const [index, trainers] of generations.generations.entries()) {
     assert.equal(trainers.generation, index + 1);
     assert.ok(trainers.leaders.length >= 8, `generation ${index + 1}`);

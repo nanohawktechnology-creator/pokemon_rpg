@@ -71,6 +71,29 @@
     return Number.isFinite(rewards.withinFourLevels) ? rewards.withinFourLevels : null;
   }
 
+  function buildMoveSet(selectedNames, availableMoves, currentMoves) {
+    if (!Array.isArray(selectedNames) || !Array.isArray(availableMoves) || !Array.isArray(currentMoves)) {
+      throw new TypeError("Move selections and move lists must be arrays");
+    }
+    const names = selectedNames.filter(Boolean);
+    if (names.length > 4) throw new RangeError("A Pokémon can have at most four moves");
+    if (new Set(names).size !== names.length) throw new RangeError("A move cannot be selected more than once");
+
+    return names.map((name) => {
+      const selected = availableMoves.find((move) => move.name === name);
+      if (!selected) throw new RangeError(`Move ${name} is not available`);
+      const current = currentMoves.find((move) => move.name === name);
+      const maxPp = Number.isFinite(selected.maxPp)
+        ? selected.maxPp
+        : Number.isFinite(selected.pp) ? selected.pp : 0;
+      return {
+        ...selected,
+        maxPp,
+        pp: Number.isFinite(current?.pp) ? current.pp : maxPp
+      };
+    });
+  }
+
   function hitChance(accuracy, accuracyStage = 0, evasionStage = 0) {
     if (accuracy === null || accuracy === undefined) return 100;
     const baseAccuracy = Math.max(0, Math.min(100, Number(accuracy) || 0));
@@ -141,6 +164,7 @@
     experienceToNextLevel,
     battleExperience,
     trainerCoinReward,
+    buildMoveSet,
     hitChance,
     typeEffectiveness,
     canUseHealingItem,
