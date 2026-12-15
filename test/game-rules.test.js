@@ -48,6 +48,23 @@ test("advancing to the next trainer Pokémon resets the action menu", () => {
   }, (level) => level * 4), null);
 });
 
+test("advancing to the next Gym Pokémon keeps move choices open", () => {
+  const nextBattleState = GameRules.nextTrainerBattleState({
+    isGym: true,
+    opponentIndex: 0,
+    opponentRoster: [
+      { name: "Geodude", level: 10, id: 74, types: ["rock", "ground"] },
+      { name: "Onix", level: 12, id: 95, types: ["rock", "ground"] }
+    ],
+    menu: "moves",
+    turn: 3,
+    resolvingTurn: true
+  }, (level) => level * 4);
+
+  assert.equal(nextBattleState.menu, "moves");
+  assert.equal(nextBattleState.resolvingTurn, false);
+});
+
 test("trainer coin rewards only define the requested level differences", () => {
   const rewards = [
     GameRules.trainerCoinReward(15, 20),
