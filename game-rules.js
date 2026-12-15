@@ -76,9 +76,32 @@
         hp: maxHp,
         maxHp
       },
-      menu: battle.isGym ? "moves" : "",
+      menu: "",
       turn: battle.turn + 1,
-      resolvingTurn: false
+      opponentSwitching: Boolean(battle.isGym),
+      resolvingTurn: Boolean(battle.isGym)
+    };
+  }
+
+  function gymVictoryReward(profile, generation, challengeIndex, rewardAmount) {
+    if (!profile || typeof profile !== "object") {
+      throw new TypeError("profile must be an object");
+    }
+    if (!Number.isInteger(generation) || generation < 1 ||
+      !Number.isInteger(challengeIndex) || challengeIndex < 0) {
+      throw new RangeError("Gym generation and challenge index must be valid integers");
+    }
+    if (!Number.isSafeInteger(rewardAmount) || rewardAmount < 0) {
+      throw new RangeError("Gym reward must be a non-negative safe integer");
+    }
+    const badges = Array.isArray(profile.gymBadges?.[generation])
+      ? profile.gymBadges[generation]
+      : [];
+    const firstClear = !badges.includes(challengeIndex);
+    return {
+      firstClear,
+      coinAmount: firstClear ? rewardAmount : 0,
+      badges: firstClear ? [...badges, challengeIndex] : [...badges]
     };
   }
 
@@ -189,6 +212,7 @@
     experienceToNextLevel,
     battleExperience,
     nextTrainerBattleState,
+    gymVictoryReward,
     trainerCoinReward,
     buildMoveSet,
     hitChance,

@@ -225,6 +225,68 @@
     await wait(settings.reduced ? 100 : 700 * settings.multiplier);
   }
 
+  async function pause(duration) {
+    const settings = getSettings();
+    if (!settings.reduced) await wait(Math.round(duration * settings.multiplier));
+  }
+
+  async function playGymOpponentSendOut() {
+    const arena = document.querySelector(".battle-arena.gym-opponent-switching");
+    const ball = arena?.querySelector(".gym-sendout-pokeball");
+    const pokemon = arena?.querySelector(".opponent-battle-art");
+    if (!arena || !ball || !pokemon) return;
+
+    const settings = getSettings();
+    if (settings.reduced) return;
+
+    const arenaRect = arena.getBoundingClientRect();
+    const trainerRect = arena.querySelector(".trainer-portrait-art")?.getBoundingClientRect();
+    const targetRect = arena.querySelector(".battle-avatar.rival")?.getBoundingClientRect();
+    const startX = trainerRect?.width ? trainerRect.left + trainerRect.width / 2 - arenaRect.left : arenaRect.width * 0.18;
+    const startY = trainerRect?.height ? trainerRect.top + trainerRect.height / 2 - arenaRect.top : arenaRect.height * 0.17;
+    const endX = targetRect?.width ? targetRect.left + targetRect.width / 2 - arenaRect.left : arenaRect.width * 0.78;
+    const endY = targetRect?.height ? targetRect.top + targetRect.height / 2 - arenaRect.top : arenaRect.height * 0.58;
+    const throwDuration = Math.round(650 * settings.multiplier);
+    const openDuration = Math.round(420 * settings.multiplier);
+    const releaseDuration = Math.round(620 * settings.multiplier);
+
+    ball.style.left = `${startX}px`;
+    ball.style.top = `${startY}px`;
+    ball.style.setProperty("--gym-ball-start-x", `${startX}px`);
+    ball.style.setProperty("--gym-ball-start-y", `${startY}px`);
+    ball.style.setProperty("--gym-ball-end-x", `${endX}px`);
+    ball.style.setProperty("--gym-ball-end-y", `${endY}px`);
+    ball.style.setProperty("--gym-sendout-throw-duration", `${throwDuration}ms`);
+    ball.style.setProperty("--gym-sendout-open-duration", `${openDuration}ms`);
+    pokemon.style.setProperty("--gym-sendout-release-duration", `${releaseDuration}ms`);
+
+    ball.classList.add("gym-sendout-throw");
+    await wait(throwDuration);
+    ball.classList.add("gym-sendout-open");
+    await wait(openDuration);
+    ball.classList.add("gym-sendout-release");
+    pokemon.classList.add("gym-opponent-enter");
+    await wait(releaseDuration);
+  }
+
+  async function playGymCoinReward() {
+    const reward = document.querySelector(".gym-coin-award");
+    if (!reward) return;
+    const settings = getSettings();
+    const duration = settings.reduced ? 0 : Math.round(1250 * settings.multiplier);
+    reward.style.setProperty("--gym-reward-duration", `${duration}ms`);
+    await wait(duration);
+  }
+
+  async function playGymBadgeAward() {
+    const badge = document.querySelector(".gym-victory-badge.is-entering");
+    if (!badge) return;
+    const settings = getSettings();
+    const duration = settings.reduced ? 0 : Math.round(1450 * settings.multiplier);
+    badge.style.setProperty("--gym-badge-duration", `${duration}ms`);
+    await wait(duration);
+  }
+
   const engine = Object.freeze({
     mappingFor,
     effectivenessLabel,
@@ -232,6 +294,10 @@
     playCapture,
     playSwitch,
     playFaint,
+    pause,
+    playGymOpponentSendOut,
+    playGymCoinReward,
+    playGymBadgeAward,
     getSettings,
     setSettings
   });

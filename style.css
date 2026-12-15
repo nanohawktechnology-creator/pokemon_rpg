@@ -2125,3 +2125,179 @@ body {
   .pokemon-switch,
   .battle-screen-shake { animation: none !important; }
 }
+
+.battle-arena { position: relative; }
+.battle-actions.gym-choice-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.battle-actions.gym-choice-menu .battle-pokemon-action {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(65%, 220px);
+}
+.battle-arena.gym-opponent-switching .opponent-battle-art {
+  visibility: hidden;
+  opacity: 0;
+  animation: none;
+}
+.battle-arena.gym-opponent-switching .opponent-battle-art.gym-opponent-enter {
+  visibility: visible;
+  animation: gym-opponent-arrive var(--gym-sendout-release-duration, 620ms) ease-out both;
+}
+.gym-sendout-animation { position: absolute; z-index: 5; inset: 0; pointer-events: none; }
+.gym-sendout-pokeball {
+  position: absolute;
+  width: clamp(24px, 6vw, 34px);
+  aspect-ratio: 1;
+  border: 2px solid #182a36;
+  border-radius: 50%;
+  background: linear-gradient(#ef5350 0 44%, #182a36 44% 56%, #f9fbfc 56%);
+  box-shadow: 0 3px 8px #08162688;
+  opacity: 0;
+}
+.gym-sendout-pokeball::before {
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 8%, #dff9ffbb 28%, transparent 70%);
+  content: "";
+  opacity: 0;
+}
+.gym-sendout-pokeball::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  aspect-ratio: 1;
+  border: 2px solid #182a36;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+.gym-sendout-pokeball.gym-sendout-throw {
+  animation: gym-sendout-throw var(--gym-sendout-throw-duration, 650ms) cubic-bezier(.2,.8,.25,1) forwards;
+}
+.gym-sendout-pokeball.gym-sendout-open {
+  animation: gym-sendout-open var(--gym-sendout-open-duration, 420ms) ease-out forwards;
+}
+.gym-sendout-pokeball.gym-sendout-open::before {
+  animation: gym-sendout-flash var(--gym-sendout-open-duration, 420ms) ease-out forwards;
+}
+.gym-sendout-pokeball.gym-sendout-release { animation: gym-sendout-release 360ms ease-out forwards; }
+.gym-victory-panel { max-width: 760px; margin: 0 auto; border-color: #c99f43; text-align: center; }
+.gym-victory-panel h2 { margin: 5px 0 14px; color: #b74932; font-size: clamp(24px, 6vw, 36px); }
+.gym-victory-panel .battle-message {
+  min-height: 70px;
+  padding: 14px;
+  color: #202a30;
+  font-size: clamp(14px, 3.8vw, 19px);
+  font-weight: 800;
+  line-height: 1.5;
+}
+.gym-coin-award {
+  position: relative;
+  min-height: 132px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: #925b0b;
+}
+.gym-coin-icon {
+  display: block;
+  font-size: clamp(42px, 12vw, 64px);
+  filter: drop-shadow(0 5px 6px #9c671977);
+  animation: gym-coin-award var(--gym-reward-duration, 1250ms) cubic-bezier(.2,.8,.2,1) both;
+}
+.gym-coin-award strong { font-size: clamp(18px, 4vw, 24px); }
+.gym-coin-sparkle { position: absolute; top: 20%; left: 28%; color: #d89c23; font-size: 24px; animation: gym-coin-sparkle var(--gym-reward-duration, 1250ms) ease-out both; }
+.gym-coin-sparkle.second { top: 28%; right: 28%; left: auto; animation-delay: 100ms; }
+.gym-victory-badge { display: grid; justify-items: center; gap: 8px; margin: 16px auto; }
+.gym-victory-badge-art {
+  position: relative;
+  width: clamp(130px, 40vw, 190px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7cf 0 30%, #ffe27355 55%, transparent 72%);
+}
+.gym-victory-badge-art::before,
+.gym-victory-badge-art::after {
+  position: absolute;
+  color: #f0bf3f;
+  content: "✦";
+  font-size: clamp(20px, 6vw, 32px);
+  text-shadow: 0 0 12px #f4cd5c;
+  animation: gym-badge-sparkle 1.1s ease-in-out infinite alternate;
+}
+.gym-victory-badge-art::before { top: 10%; right: 9%; }
+.gym-victory-badge-art::after { bottom: 12%; left: 8%; animation-delay: 250ms; }
+.gym-victory-badge .badge-art { width: 68%; height: auto; filter: drop-shadow(0 0 18px #f6d76f); animation: none; }
+.gym-victory-badge.is-entering .badge-art { animation: gym-badge-arrive var(--gym-badge-duration, 1450ms) cubic-bezier(.16,.84,.28,1) both; }
+.gym-victory-badge.is-previously-earned .gym-victory-badge-art::before,
+.gym-victory-badge.is-previously-earned .gym-victory-badge-art::after { animation: none; }
+.gym-victory-badge > strong { color: #9a5c1a; font-size: clamp(17px, 4vw, 22px); }
+.gym-victory-badge > p { margin: 0; color: #354c58; font-weight: 700; }
+.gym-victory-level-up { color: #805d1c; font-weight: 700; }
+.gym-victory-balance { margin: 10px 0; color: #425461; }
+.gym-victory-balance strong { color: #925b0b; }
+.gym-victory-actions { display: flex; justify-content: center; margin-top: 16px; }
+.gym-victory-continue { min-width: min(220px, 100%); text-transform: uppercase; }
+
+@keyframes gym-sendout-throw {
+  0% { left: var(--gym-ball-start-x); top: var(--gym-ball-start-y); transform: translate(-50%, -50%) scale(.6) rotate(-30deg); opacity: 0; }
+  15% { opacity: 1; }
+  100% { left: var(--gym-ball-end-x); top: var(--gym-ball-end-y); transform: translate(-50%, -50%) scale(.9) rotate(540deg); opacity: 1; }
+}
+@keyframes gym-sendout-open {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); filter: brightness(1); opacity: 1; }
+  45% { transform: translate(-50%, -50%) scale(1.35); filter: brightness(1.8); opacity: 1; }
+}
+@keyframes gym-sendout-flash {
+  0% { transform: scale(.2); opacity: 0; }
+  35% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1.8); opacity: 0; }
+}
+@keyframes gym-sendout-release {
+  from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+}
+@keyframes gym-opponent-arrive {
+  0% { transform: translateY(14px) scale(.25); filter: brightness(2); opacity: 0; }
+  65% { transform: translateY(-3px) scale(1.08); filter: brightness(1.25); opacity: 1; }
+  100% { transform: translateY(0) scale(1); filter: none; opacity: 1; }
+}
+@keyframes gym-coin-award {
+  0% { transform: translateY(-52px) scale(.25) rotate(-40deg); opacity: 0; }
+  35% { transform: translateY(3px) scale(1.15) rotate(12deg); opacity: 1; }
+  65% { transform: translateY(-5px) scale(.96) rotate(-7deg); }
+  100% { transform: translateY(0) scale(1) rotate(0); opacity: 1; }
+}
+@keyframes gym-coin-sparkle {
+  0%, 100% { transform: scale(.3) rotate(0); opacity: 0; }
+  45% { transform: scale(1.2) rotate(45deg); opacity: 1; }
+}
+@keyframes gym-badge-arrive {
+  0% { transform: scale(.2) rotate(-35deg); filter: drop-shadow(0 0 0 #f6d76f); opacity: 0; }
+  55% { transform: scale(1.12) rotate(8deg); filter: drop-shadow(0 0 28px #ffe58e); opacity: 1; }
+  100% { transform: scale(1) rotate(0); filter: drop-shadow(0 0 18px #f6d76f); opacity: 1; }
+}
+@keyframes gym-badge-sparkle { from { transform: scale(.55) rotate(-12deg); opacity: .45; } to { transform: scale(1.2) rotate(18deg); opacity: 1; } }
+
+@media (max-width: 450px) {
+  .gym-victory-panel { padding: 14px; }
+  .gym-victory-panel .battle-message { margin: 10px 0; }
+  .gym-coin-award { min-height: 116px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gym-sendout-pokeball,
+  .gym-sendout-pokeball::before,
+  .battle-arena.gym-opponent-switching .opponent-battle-art,
+  .gym-coin-icon,
+  .gym-coin-sparkle,
+  .gym-victory-badge-art::before,
+  .gym-victory-badge-art::after,
+  .gym-victory-badge .badge-art { animation: none !important; }
+}
