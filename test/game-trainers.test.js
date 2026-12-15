@@ -15,13 +15,38 @@ test("generation, badge, and item data cover every region and required inventory
 
 test("gym data provides distinct typed challenge leaders for every generation", () => {
   assert.equal(generations.generations.length, 9);
+  assert.deepEqual(generations.generations.map((entry) => entry.roman), [
+    "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"
+  ]);
   for (const [index, trainers] of generations.generations.entries()) {
+    assert.equal(trainers.generation, index + 1);
     assert.ok(trainers.leaders.length >= 8, `generation ${index + 1}`);
     assert.equal(new Set(trainers.leaders.map((trainer) => trainer.name)).size, trainers.leaders.length);
     for (const trainer of trainers.leaders) {
+      assert.equal(trainer.generation, index + 1);
       assert.ok(trainer.name.length > 0);
       assert.ok(trainer.type.length > 0);
     }
+  }
+});
+
+test("Pokédex records map to one of the nine correct generations", () => {
+  const generationForId = (id) => {
+    if (id <= 151) return 1;
+    if (id <= 251) return 2;
+    if (id <= 386) return 3;
+    if (id <= 493) return 4;
+    if (id <= 649) return 5;
+    if (id <= 721) return 6;
+    if (id <= 809) return 7;
+    if (id <= 905) return 8;
+    return 9;
+  };
+  assert.equal(pokedex.length, 1025);
+  for (const entry of pokedex) {
+    const id = Number(entry.serial);
+    assert.ok(Number.isInteger(entry.generation) && entry.generation >= 1 && entry.generation <= 9);
+    assert.equal(entry.generation, generationForId(id), `${entry.name} (#${id})`);
   }
 });
 

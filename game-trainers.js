@@ -81,6 +81,7 @@
       roman: ROMAN_NUMERALS[index],
       leaders: entry.leaders.map((trainer) => ({
         ...trainer,
+        generation: index + 1,
         image: `https://battlenest.jp/static/trainers-sd/${trainerImageSlug(trainer.name)}.png`
       }))
     }));

@@ -16,6 +16,84 @@ test("battle experience scales with opponent level and encounter type", () => {
   assert.ok(GameRules.battleExperience(10, "gym").player > GameRules.battleExperience(10, "trainer").player);
 });
 
+test("advancing to the next trainer Pokémon resets the action menu", () => {
+  const battle = {
+    opponentIndex: 0,
+    opponentRoster: [
+      { name: "Geodude", level: 10, id: 74, types: ["rock", "ground"] },
+      { name: "Onix", level: 12, id: 95, types: ["rock", "ground"] }
+    ],
+    menu: "moves",
+    turn: 3,
+    resolvingTurn: true
+  };
+
+  assert.deepEqual(GameRules.nextTrainerBattleState(battle, (level) => level * 4), {
+    opponentIndex: 1,
+    opponent: {
+      name: "Onix",
+      level: 12,
+      id: 95,
+      types: ["rock", "ground"],
+      hp: 48,
+      maxHp: 48
+    },
+    menu: "",
+    turn: 4,
+    resolvingTurn: false
+  });
+  assert.equal(GameRules.nextTrainerBattleState({
+    ...battle,
+    opponentIndex: 1
+  }, (level) => level * 4), null);
+});
+
+test("trainer coin rewards only define the requested level differences", () => {
+  const rewards = [
+    GameRules.trainerCoinReward(15, 20),
+    GameRules.trainerCoinReward(20, 20),
+    GameRules.trainerCoinReward(25, 20)
+  ];
+  assert.deepEqual(rewards, [375, 250, 125]);
+  assert.equal(rewards.reduce((total, reward) => total + reward, 0), 750);
+  assert.equal(GameRules.trainerCoinReward(19, 20), null);
+  assert.equal(GameRules.trainerCoinReward(19, 20, { withinFourLevels: 80 }), 80);
+});
+
+test("move-set changes retain remaining PP and enforce four unique available moves", () => {
+  const availableMoves = [
+    { name: "tackle", pp: 35, maxPp: 35 },
+    { name: "quick-attack", pp: 30, maxPp: 30 },
+    { name: "thunder-shock", pp: 30, maxPp: 30 },
+    { name: "tail-whip", pp: 30, maxPp: 30 },
+    { name: "swift", pp: 20, maxPp: 20 }
+  ];
+  const currentMoves = [
+    { name: "tackle", pp: 4, maxPp: 35 },
+    { name: "quick-attack", pp: 17, maxPp: 30 }
+  ];
+
+  const changed = GameRules.buildMoveSet(
+    ["tackle", "quick-attack", "thunder-shock", "swift"],
+    availableMoves,
+    currentMoves
+  );
+  assert.deepEqual(changed.map(({ name, pp }) => [name, pp]), [
+    ["tackle", 4], ["quick-attack", 17], ["thunder-shock", 30], ["swift", 20]
+  ]);
+  assert.throws(() => GameRules.buildMoveSet(
+    ["tackle", "tackle"], availableMoves, currentMoves
+  ), /more than once/);
+  assert.throws(() => GameRules.buildMoveSet(
+    ["unknown"], availableMoves, currentMoves
+  ), /not available/);
+  assert.throws(() => GameRules.buildMoveSet(
+    ["tackle", "quick-attack", "thunder-shock", "tail-whip", "swift"],
+    availableMoves,
+    currentMoves
+  ), /at most four/);
+});
+
 test("move accuracy is a bounded percentage and respects stages", () => {
   assert.equal(GameRules.hitChance(75), 75);
   assert.equal(GameRules.hitChance(75, 1, 0), 100);
