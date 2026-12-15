@@ -40,6 +40,7 @@ test("advancing to the next trainer Pokémon resets the action menu", () => {
     },
     menu: "",
     turn: 4,
+    opponentSwitching: false,
     resolvingTurn: false
   });
   assert.equal(GameRules.nextTrainerBattleState({
@@ -48,7 +49,7 @@ test("advancing to the next trainer Pokémon resets the action menu", () => {
   }, (level) => level * 4), null);
 });
 
-test("advancing to the next Gym Pokémon keeps move choices open", () => {
+test("advancing to the next Gym Pokémon locks actions during the send-out", () => {
   const nextBattleState = GameRules.nextTrainerBattleState({
     isGym: true,
     opponentIndex: 0,
@@ -61,8 +62,42 @@ test("advancing to the next Gym Pokémon keeps move choices open", () => {
     resolvingTurn: true
   }, (level) => level * 4);
 
-  assert.equal(nextBattleState.menu, "moves");
-  assert.equal(nextBattleState.resolvingTurn, false);
+  assert.equal(nextBattleState.opponentIndex, 1);
+  assert.equal(nextBattleState.opponent.name, "Onix");
+  assert.equal(nextBattleState.menu, "");
+  assert.equal(nextBattleState.opponentSwitching, true);
+  assert.equal(nextBattleState.resolvingTurn, true);
+});
+
+test("Gym opponent progression follows roster order for teams of five and six", () => {
+  for (const teamSize of [5, 6]) {
+    const battle = {
+      opponentIndex: 0,
+      opponentRoster: Array.from({ length: teamSize }, (_, index) => ({
+        name: `Pokemon ${index + 1}`,
+        level: 10 + index,
+        id: index + 1,
+        types: ["normal"]
+      })),
+      turn: 1
+    };
+
+    for (let index = 1; index < teamSize; index += 1) {
+      const nextState = GameRules.nextTrainerBattleState(battle, (level) => level * 4);
+      assert.equal(nextState.opponentIndex, index);
+      assert.equal(nextState.opponent.name, `Pokemon ${index + 1}`);
+      Object.assign(battle, nextState);
+    }
+    assert.equal(GameRules.nextTrainerBattleState(battle, (level) => level * 4), null);
+  }
+});
+
+test("Gym coins and badges are awarded only on the first clear", () => {
+  const firstClear = GameRules.gymVictoryReward({ gymBadges: { 1: [] } }, 1, 0, 500);
+  assert.deepEqual(firstClear, { firstClear: true, coinAmount: 500, badges: [0] });
+
+  const replay = GameRules.gymVictoryReward({ gymBadges: { 1: firstClear.badges } }, 1, 0, 500);
+  assert.deepEqual(replay, { firstClear: false, coinAmount: 0, badges: [0] });
 });
 
 test("trainer coin rewards only define the requested level differences", () => {

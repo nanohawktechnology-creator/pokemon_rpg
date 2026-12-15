@@ -952,6 +952,71 @@ function renderTrainerDefeat(battle) {
   </section>`;
 }
 
+function renderGymVictory(profile, battle) {
+  const reward = battle.gymVictory;
+  const phase = battle.victoryPhase || "victory";
+  const showBadge = phase === "badge" || phase === "continue";
+  const badgeLabel = reward.firstClear
+    ? `You received the ${reward.badgeName}!`
+    : `You already received the ${reward.badgeName}.`;
+  return `<section class="panel gym-victory-panel" aria-labelledby="gym-victory-title">
+    <span class="eyebrow">Gym battle complete</span>
+    <h2 id="gym-victory-title">Victory!</h2>
+    <div class="battle-message" aria-live="polite">${escapeHTML(battle.message)}</div>
+    ${phase === "reward" && reward.firstClear ? `<div class="gym-coin-award" aria-label="${reward.coinAmount} coins awarded">
+      <span class="gym-coin-sparkle" aria-hidden="true">✦</span>
+      <span class="gym-coin-icon" aria-hidden="true">🪙</span>
+      <strong>+${reward.coinAmount.toLocaleString()} Coins</strong>
+      <span class="gym-coin-sparkle second" aria-hidden="true">✦</span>
+    </div>` : ""}
+    ${showBadge ? `<div class="gym-victory-badge${phase === "badge" && reward.firstClear ? " is-entering" : reward.firstClear ? "" : " is-previously-earned"}">
+      <div class="gym-victory-badge-art">${renderBadgeArtwork(battle.generation, battle.challengeIndex, true)}</div>
+      <strong>${escapeHTML(reward.badgeName)}</strong>
+      <p>${escapeHTML(badgeLabel)}</p>
+    </div>` : ""}
+    ${battle.levelUpMessage ? `<p class="gym-victory-level-up">${escapeHTML(battle.levelUpMessage)}</p>` : ""}
+    <p class="gym-victory-balance">Coin balance: <strong>🪙 ${profile.coins.toLocaleString()}</strong></p>
+    <div class="gym-victory-actions">${phase === "continue"
+      ? `<button class="primary-button gym-victory-continue" data-action="continue-gym-victory">CONTINUE</button>`
+      : ""}</div>
+  </section>`;
+}
+
+async function playGymVictorySequence(profile, battle) {
+  const canContinue = () => trainerBattle === battle && activeProfileId === profile.id;
+  const renderStage = () => {
+    if (canContinue() && activeView === "battles") renderGameHub("battles");
+  };
+
+  battle.victoryPhase = "victory";
+  battle.message = `${profile.name} has defeated ${battle.leader}!`;
+  renderStage();
+  await BattleAnimations.pause(1100);
+  if (!canContinue()) return;
+
+  battle.victoryPhase = "reward";
+  battle.message = battle.gymVictory.firstClear
+    ? `${profile.name} has earned ${battle.gymVictory.coinAmount.toLocaleString()} Coins and received the ${battle.gymVictory.badgeName}!`
+    : `The ${battle.gymVictory.badgeName} and this Gym's coin reward were already claimed.`;
+  renderStage();
+  if (battle.gymVictory.firstClear) await BattleAnimations.playGymCoinReward();
+  if (!canContinue()) return;
+
+  battle.victoryPhase = "badge";
+  battle.message = battle.gymVictory.firstClear
+    ? `You received the ${battle.gymVictory.badgeName}!`
+    : `You already received the ${battle.gymVictory.badgeName}.`;
+  renderStage();
+  if (battle.gymVictory.firstClear) await BattleAnimations.playGymBadgeAward();
+  if (!canContinue()) return;
+
+  battle.victoryPhase = "continue";
+  const actions = activeView === "battles" ? screen.querySelector(".gym-victory-actions") : null;
+  if (actions) {
+    actions.innerHTML = '<button class="primary-button gym-victory-continue" data-action="continue-gym-victory">CONTINUE</button>';
+  }
+}
+
 function renderBattleMoveView(moves, action, backAction, loading, error) {
   const slots = Array.from({ length: 4 }, (_, index) => {
     const move = moves[index];
@@ -981,6 +1046,7 @@ function renderTrainerBattle(profile) {
     : null;
   if (currentTrainerBattle?.status === "won") return renderTrainerVictory(profile, currentTrainerBattle, currentTrainerBattle.reward);
   if (currentTrainerBattle?.status === "lost") return renderTrainerDefeat(currentTrainerBattle);
+  if (isCurrentGymBattle && trainerBattle.status === "won") return renderGymVictory(profile, trainerBattle);
   const pendingReward = profile.pendingTrainerReward;
   if (!currentTrainerBattle && !isCurrentGymBattle && pendingReward && !pendingReward.claimed) {
     return renderTrainerVictory(profile, null, pendingReward);
@@ -1069,10 +1135,11 @@ function renderTrainerBattle(profile) {
       : menu === "pokemon"
         ? `${switchOptions.map(({ pokemon, index }) => `<button class="battle-menu-item" data-action="switch-trainer-pokemon" data-index="${index}">${escapeHTML(pokemon.name)} <span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("") || `<p class="battle-menu-empty">No other able Pokemon in your team.</p>`}<button class="battle-menu-back" data-action="close-trainer-menu">Back</button>`
         : "";
-  return `<section class="battle-arena ${battle.status}">
+  return `<section class="battle-arena ${battle.status}${battle.opponentSwitching ? " gym-opponent-switching" : ""}">
     <div class="battle-topline">${battle.isGym
       ? `<span class="trainer-nameplate">${renderTrainerPortrait(battle.generation, battle.challengeIndex, battle.leader)}<span><b>${escapeHTML(battle.leader)}</b><small>Original gym trainer · ${escapeHTML(battle.generation ? GENERATION_CHALLENGES[battle.generation - 1].region : "")}</small></span></span>`
       : `<span class="trainer-nameplate"><span class="trainer-avatar" aria-hidden="true">⚔️</span><span><b>${escapeHTML(battle.trainerName)}</b><small>Trainer · Pokémon ${battle.opponentIndex + 1} of 3</small></span></span>`}<span class="stat-chip">Turn ${battle.turn}</span></div>
+    ${battle.opponentSwitching ? '<div class="gym-sendout-animation" aria-hidden="true"><span class="gym-sendout-pokeball"></span></div>' : ""}
     <div class="battle-combatants">
       <article class="battle-combatant player">
         <span class="battle-avatar"><img class="trainer-battle-art player-battle-art" src="${battlePokemonArtwork(profile.caught[battle.player.caughtIndex]) || "icons/pokeball-classic-64.png"}" alt="${escapeHTML(battle.player.name)}" onerror="this.src='icons/pokeball-classic-64.png'"></span>
@@ -1083,9 +1150,9 @@ function renderTrainerBattle(profile) {
         <span class="battle-avatar rival"><img class="trainer-battle-art opponent-battle-art" src="${(() => {
           const species = dexEntries?.find((entry) => entry.name === slugPokemonName(battle.opponent.name));
           return species ? `pokedex-data/images/generation-${generationFor(species.id)}/${String(species.id).padStart(4, "0")}-${species.name}.png` : "icons/pokeball-classic-64.png";
-        })()}" alt="${escapeHTML(battle.opponent.name)}" onerror="this.src='icons/pokeball-classic-64.png'"></span>
-        <div><span>${battle.isGym ? `${escapeHTML(battle.leader)}'s Pokémon` : "Trainer's Pokémon"}${battle.opponent.level ? ` · Lv. ${battle.opponent.level}` : ""}</span><strong>${escapeHTML(battle.opponent.name)}${(() => { const species = dexEntries?.find((entry) => entry.name === slugPokemonName(battle.opponent.name)); return species ? `<button class="text-button pokemon-info-button" data-action="pokemon-info" data-id="${species.id}" aria-label="Information about ${escapeHTML(battle.opponent.name)}">ⓘ</button>` : ""; })()}</strong></div>
-        <div class="battle-health"><span><b>HP ${battle.opponent.hp}/${battle.opponent.maxHp}</b></span><div role="progressbar" aria-label="${escapeHTML(battle.opponent.name)} HP" aria-valuemin="0" aria-valuemax="${battle.opponent.maxHp}" aria-valuenow="${battle.opponent.hp}"><i style="width:${opponentPercent}%;background-color:${getHealthColor(battle.opponent.hp, battle.opponent.maxHp)}"></i></div></div>
+        })()}" alt="${battle.opponentSwitching ? `${escapeHTML(battle.leader)} is sending out a Pokémon` : escapeHTML(battle.opponent.name)}" onerror="this.src='icons/pokeball-classic-64.png'"></span>
+        <div><span>${battle.opponentSwitching ? `${escapeHTML(battle.leader)} is sending out a Pokémon` : `${battle.isGym ? `${escapeHTML(battle.leader)}'s Pokémon` : "Trainer's Pokémon"}${battle.opponent.level ? ` · Lv. ${battle.opponent.level}` : ""}`}</span><strong>${battle.opponentSwitching ? "A Poké Ball is opening" : `${escapeHTML(battle.opponent.name)}${(() => { const species = dexEntries?.find((entry) => entry.name === slugPokemonName(battle.opponent.name)); return species ? `<button class="text-button pokemon-info-button" data-action="pokemon-info" data-id="${species.id}" aria-label="Information about ${escapeHTML(battle.opponent.name)}">ⓘ</button>` : ""; })()}`}</strong></div>
+        ${battle.opponentSwitching ? "" : `<div class="battle-health"><span><b>HP ${battle.opponent.hp}/${battle.opponent.maxHp}</b></span><div role="progressbar" aria-label="${escapeHTML(battle.opponent.name)} HP" aria-valuemin="0" aria-valuemax="${battle.opponent.maxHp}" aria-valuenow="${battle.opponent.hp}"><i style="width:${opponentPercent}%;background-color:${getHealthColor(battle.opponent.hp, battle.opponent.maxHp)}"></i></div></div>`}
       </article>
     </div>
     <div class="battle-message" aria-live="polite">${escapeHTML(battle.message)}</div>
@@ -1093,12 +1160,14 @@ function renderTrainerBattle(profile) {
       ? `<div class="battle-actions">${battle.isGym ? "" : `<button class="primary-button" data-action="start-trainer-battle" data-tier="${battle.tier || 1}">Battle again</button>`}<button class="secondary-button" data-action="exit-trainer-battle">${battle.isGym ? "Return to gyms" : "Exit battle"}</button></div>`
       : battle.status === "switch"
         ? `<div class="switch-pokemon-options">${switchOptions.map(({ pokemon, index }) => `<button class="switch-pokemon-choice" data-action="switch-trainer-pokemon" data-index="${index}"><strong>${escapeHTML(pokemon.name)}</strong><span>Lv. ${pokemon.level}</span>${renderHealthMeter(pokemon.hp, pokemon.maxHp)}</button>`).join("")}</div>`
+        : battle.opponentSwitching
+          ? `<div class="battle-actions"><p class="battle-menu-empty">The Gym Leader is sending out the next Pokémon…</p></div>`
         : menu
           ? `<div class="battle-actions menu-open">${menuContent}</div>`
-          : `<div class="battle-actions">
-            <button class="battle-action-button" data-action="open-trainer-moves">Fight</button>
-            <button class="battle-action-button" data-action="open-trainer-bag">Bag</button>
-            <button class="battle-action-button battle-pokemon-action" data-action="open-trainer-pokemon">Pokemon</button>
+          : `<div class="battle-actions${battle.isGym ? " gym-choice-menu" : ""}">
+              <button class="battle-action-button" data-action="open-trainer-moves">${battle.isGym ? "FIGHT" : "Fight"}</button>
+              <button class="battle-action-button" data-action="open-trainer-bag">${battle.isGym ? "BAG" : "Bag"}</button>
+              <button class="battle-action-button battle-pokemon-action" data-action="open-trainer-pokemon">${battle.isGym ? "POKÉMON" : "Pokemon"}</button>
             ${battle.isGym ? "" : `<button class="battle-run-action" data-action="exit-trainer-battle">Run away</button>`}
           </div>`}
   </section>`;
@@ -1264,20 +1333,43 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
     }
     const nextBattleState = GameRules.nextTrainerBattleState(battle, getPokemonMaxHp);
     if (nextBattleState) {
+      const faintedOpponentName = battle.opponent.name;
       Object.assign(battle, nextBattleState);
-      battle.message = `${battle.player.name} used ${battle.lastMove}. ${battle.isGym ? battle.leader : battle.trainerName} sent out ${battle.opponent.name}!`;
-      renderGameHub("battles");
+      if (battle.isGym) {
+        battle.message = `${faintedOpponentName} has fainted! ${battle.leader} is preparing to send out the next Pokémon.`;
+        if (activeView === "battles") renderGameHub("battles");
+        await BattleAnimations.playGymOpponentSendOut();
+        if (trainerBattle !== battle || activeProfileId !== profile.id || battle.status !== "active") return;
+        battle.opponentSwitching = false;
+        battle.resolvingTurn = false;
+        battle.message = `${battle.leader} has chosen ${battle.opponent.name}! What would you do?`;
+      } else {
+        battle.message = `${battle.player.name} used ${battle.lastMove}. ${battle.trainerName} sent out ${battle.opponent.name}!`;
+      }
+      if (activeView === "battles") renderGameHub("battles");
       return;
     }
     battle.status = "won";
     battle.message = `${battle.player.name} used ${battle.lastMove} and defeated ${battle.isGym ? battle.leader : battle.trainerName}'s ${battle.opponent.name}!`;
     if (battle.isGym) {
-      const reward = GYM_COIN_REWARD;
-      const coinTransactions = [...(profile.coinTransactions || []), {
-        amount: reward,
-        reason: `${battle.leader} gym victory`,
-        timestamp: new Date().toISOString()
-      }];
+      const gymConfiguration = GENERATION_CHALLENGES[battle.generation - 1]?.leaders?.[battle.challengeIndex];
+      if (typeof gymConfiguration?.badge !== "string" || !gymConfiguration.badge) {
+        throw new Error(`Missing Gym badge configuration for ${battle.leader}.`);
+      }
+      const gymAward = GameRules.gymVictoryReward(
+        profile,
+        battle.generation,
+        battle.challengeIndex,
+        GYM_COIN_REWARD
+      );
+      const reward = gymAward.coinAmount;
+      const coinTransactions = gymAward.firstClear
+        ? [...(profile.coinTransactions || []), {
+          amount: reward,
+          reason: `${battle.leader} gym victory`,
+          timestamp: new Date().toISOString()
+        }]
+        : [...(profile.coinTransactions || [])];
       const rewards = battleExperience(battle.opponent.level, "gym");
       const caught = profile.caught.map((pokemon, index) => {
         if (index !== battle.player.caughtIndex) return pokemon;
@@ -1293,18 +1385,23 @@ async function performTrainerAttack(profile, selectedMoveName = "") {
         caught,
         ...playerExperienceChange(profile, rewards.player)
       };
-      const badges = profile.gymBadges[battle.generation] || [];
-      if (!badges.includes(battle.challengeIndex)) {
-        const gymBadges = { ...profile.gymBadges, [battle.generation]: [...badges, battle.challengeIndex] };
+      if (gymAward.firstClear) {
+        const gymBadges = { ...profile.gymBadges, [battle.generation]: gymAward.badges };
         const unlockedGeneration = nextGenerationIfReady(profile, { gymBadges });
         changes.gymBadges = gymBadges;
         if (unlockedGeneration) changes.unlockedGeneration = unlockedGeneration;
       }
+      battle.gymVictory = {
+        coinAmount: reward,
+        badgeName: gymConfiguration.badge,
+        firstClear: gymAward.firstClear
+      };
+      battle.resolvingTurn = false;
+      const levelUp = changes.level > getPlayerLevel(profile) ? `Player level up: Level ${changes.level}!` : "";
+      const pokemonLevelUp = battle.player.leveledUp ? `${battle.player.name} leveled up!` : "";
+      battle.levelUpMessage = [levelUp, pokemonLevelUp].filter(Boolean).join(" ");
       updateActiveProfile(changes);
-      renderGameHub("battles");
-      const levelUp = changes.level > getPlayerLevel(profile) ? ` Player level up: Level ${changes.level}!` : "";
-      const pokemonLevelUp = battle.player.leveledUp ? ` ${battle.player.name} leveled up!` : "";
-      showNotice(`${battle.leader} defeated! You earned a badge and ${reward} coins.${levelUp}${pokemonLevelUp}`, true);
+      await playGymVictorySequence(profile, battle);
     } else {
       const defeatedPokemon = battle.defeatedPokemon;
       const reward = {
@@ -3653,7 +3750,7 @@ screen.addEventListener("click", async (event) => {
           hp: opponentMaxHp,
           maxHp: opponentMaxHp
         },
-        message: `${leader} sent out ${opponentName}! Choose your move.`
+        message: `${leader} has chosen ${opponentName}! What would you do?`
       };
       battleTab = "gyms";
       renderGameHub("battles");
@@ -3782,6 +3879,18 @@ screen.addEventListener("click", async (event) => {
       selectedTrainerTier = null;
       renderGameHub("battles");
       break;
+    case "continue-gym-victory": {
+      const profile = getActiveProfile();
+      const battle = trainerBattle;
+      if (!profile || !battle || battle.profileId !== profile.id || !battle.isGym ||
+        battle.status !== "won" || battle.victoryPhase !== "continue") break;
+      selectedGymGeneration = battle.generation;
+      gymPreview = null;
+      battleTab = "gyms";
+      trainerBattle = null;
+      renderGameHub("gyms");
+      break;
+    }
     case "collect-trainer-coins": {
       const profile = getActiveProfile();
       const reward = profile?.pendingTrainerReward;
