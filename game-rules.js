@@ -76,7 +76,7 @@
         hp: maxHp,
         maxHp
       },
-      menu: "",
+      menu: battle.isGym ? "moves" : "",
       turn: battle.turn + 1,
       resolvingTurn: false
     };
